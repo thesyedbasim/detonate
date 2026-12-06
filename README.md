@@ -1,14 +1,14 @@
 # Detonate
 
-> Project brief and shared agreement for every session. **Read this first in a new session.**
-> Status: design and understanding phase. **No code has been written, and none should be until the owner says so.**
+> Project brief and shared agreement for every session. **In a new session read [`PROGRESS.md`](PROGRESS.md) first** (current status), then this file.
+> Status: building, milestone by milestone, each one only after the owner approves it. Live status is in `PROGRESS.md`.
 
 ---
 
 ## 0. How to work on this project (read before doing anything)
 
 1. **Teach before building.** The owner's goal is to understand this end to end well enough to explain it to recruiters and interviewers. Understanding matters more than the outcome. Explain each component and why it exists before proposing code.
-2. **Do not build, install or run anything** until the owner explicitly asks. Discussion and diagrams only.
+2. **Build only an approved milestone.** Before each milestone, explain its components and get the owner's go-ahead; then build it. Do what you can yourself and leave only what you cannot do to the owner.
 3. **New topic = new boards.** When a new topic is explained, add artboards to the design canvas (see section 14) as well as explaining it in chat.
 4. **Flag weak or unverified claims.** Examples already flagged: "Miasma" and "ChainDrop" statistics from the original pitch are unverified; the exact number of host syscalls gVisor allows is uncertain (say "a few dozen" and check gVisor's docs before quoting a number); whether GitHub-hosted runners can run gVisor is unverified.
 5. **Never put real malware, real secrets or real credentials** in the repo, in chat, or on the owner's Mac.
@@ -213,7 +213,7 @@ A **fixture** is a harmless package that copies attack behavior, delivered as a 
 ## 12. What remains to discuss
 
 1. Optional: add profile, diff and backtest terms to the Glossary board.
-2. Owner decides when to start M0 and answers the open decisions in section 11 (language first).
+2. Owner answers the remaining open decisions in section 11 as the milestones need them (see `PROGRESS.md`).
 
 (README, results and demo presentation has been covered, see section 12b.)
 
@@ -227,7 +227,7 @@ A **fixture** is a harmless package that copies attack behavior, delivered as a 
 
 ## 12c. Build plan and milestones
 
-**Not started. Nothing is built until the owner approves each milestone.** Order rationale: do the cheap, pure, easy-to-understand logic first (it is where most bugs live and needs no sandbox), use the simple Docker option as the fallback before attempting gVisor, and handle real samples last.
+**Progress is tracked in [`PROGRESS.md`](PROGRESS.md).** Nothing is built until the owner approves each milestone. Order rationale: do the cheap, pure, easy-to-understand logic first (it is where most bugs live and needs no sandbox), use the simple Docker option as the fallback before attempting gVisor, and handle real samples last.
 
 Size is a rough guess (S small, M medium, L large), not a schedule.
 
@@ -304,6 +304,12 @@ Generator scripts are in [`design/generators/`](design/generators/): `gen.py` de
 ```
 Detonate/
   README.md              this file
+  PROGRESS.md            progress tracker (status, checklist, session log)
+  CLAUDE.md              instructions loaded by Claude sessions
+  go.mod                 Go module
+  cmd/smoke/             M0 smoke program
+  vm/                    Lima VM config, create and isolation-check scripts
+  .github/workflows/     CI
   design/
     boards/              .dc.html boards and canvas.json
     generators/          Python scripts that produced the boards
