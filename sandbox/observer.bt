@@ -1,0 +1,72 @@
+// eBPF observer (bpftrace). Prints one tab-separated line per event for the
+// container whose cgroup path replaces __CGROUP__. Output is bpftrace JSON
+// (-f json) so newlines inside arguments are escaped. Translated by
+// `detonate translate` into the raw event log (internal/event).
+#include <linux/socket.h>
+#include <net/sock.h>
+#include <linux/in.h>
+#include <linux/in6.h>
+
+tracepoint:syscalls:sys_enter_execve
+/cgroup == cgroupid("__CGROUP__")/
+{
+  // One string per printf: eight 200-byte strings in one call blow the BPF stack.
+  $ts = nsecs;
+  printf("X\t%llu\t%d\t%s\n", $ts, pid, str(args.filename));
+  // npm sets npm_package_json=<package dir>/package.json for lifecycle scripts, and
+  // children inherit it. The kernel's cwd is unreadable here (bpftrace 0.20 aborts
+  // on task_struct), so this variable is how we know which package a process runs for.
+  $i = 0;
+  while ($i < 128) {
+    $e = *((uint64 *)args.envp + $i);
+    if ($e == 0) { break; }
+    if (strncmp(str($e), "npm_package_json=", 17) == 0) {
+      printf("E\t%llu\t%d\t%s\n", $ts, pid, str($e + 17));
+      break;
+    }
+    $i++;
+  }
+  printf("A\t%llu\t%d\t0\t%s\n", $ts, pid, str(args.argv[0]));
+  printf("A\t%llu\t%d\t1\t%s\n", $ts, pid, str(args.argv[1]));
+  printf("A\t%llu\t%d\t2\t%s\n", $ts, pid, str(args.argv[2]));
+  printf("A\t%llu\t%d\t3\t%s\n", $ts, pid, str(args.argv[3]));
+  printf("A\t%llu\t%d\t4\t%s\n", $ts, pid, str(args.argv[4]));
+  printf("A\t%llu\t%d\t5\t%s\n", $ts, pid, str(args.argv[5]));
+  printf("A\t%llu\t%d\t6\t%s\n", $ts, pid, str(args.argv[6]));
+  printf("A\t%llu\t%d\t7\t%s\n", $ts, pid, str(args.argv[7]));
+}
+
+// execve returns to the *new* program on success and to the caller with an
+// error on failure. Shells try every PATH entry, so most execve calls fail;
+// the return value tells the translator which ones were real.
+tracepoint:syscalls:sys_exit_execve
+/cgroup == cgroupid("__CGROUP__")/
+{
+  printf("R\t%llu\t%d\t%d\n", nsecs, pid, args.ret);
+}
+
+tracepoint:syscalls:sys_enter_openat
+/cgroup == cgroupid("__CGROUP__")/
+{
+  printf("O\t%llu\t%d\t%d\t%s\n", nsecs, pid, args.flags, str(args.filename));
+}
+
+tracepoint:syscalls:sys_enter_connect
+/cgroup == cgroupid("__CGROUP__")/
+{
+  $fam = ((struct sockaddr *)args.uservaddr)->sa_family;
+  if ($fam == AF_INET) {
+    $a = (struct sockaddr_in *)args.uservaddr;
+    $pn = (uint16)$a->sin_port;
+    $p = (($pn >> 8) & 0xff) | (($pn & 0xff) << 8);
+    printf("C\t%llu\t%d\t4\t%s\t%d\n", nsecs, pid, ntop($a->sin_addr.s_addr), $p);
+  }
+}
+
+// bpftrace 0.20 aborts when a script reads task_struct, so parent pids come
+// from fork events instead; the translator joins them onto exec events.
+tracepoint:sched:sched_process_fork
+/cgroup == cgroupid("__CGROUP__")/
+{
+  printf("F\t%llu\t%d\t%d\n", nsecs, args.parent_pid, args.child_pid);
+}

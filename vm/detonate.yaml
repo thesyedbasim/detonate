@@ -11,7 +11,7 @@
 #  - The project is mounted READ-ONLY. If code in the VM misbehaves it cannot
 #    edit files on the Mac (for example plant a .git/hooks script that would
 #    then run on the Mac on your next commit).
-#  - No SSH agent forwarding, no container runtime yet (Docker arrives in M2).
+#  - No SSH agent forwarding. Docker (installed in M2 with apt) runs only fake fixtures.
 #  - Real malware never runs here. Real samples only go to a disposable cloud
 #    VM with nothing mounted (M6).
 

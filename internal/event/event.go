@@ -195,3 +195,27 @@ func validate(e Event, lastSeq int) error {
 	}
 	return nil
 }
+
+// Marshal writes a log as JSON Lines: the meta record, then one line per event.
+// The result round-trips through Read.
+func Marshal(l Log) ([]byte, error) {
+	var buf bytes.Buffer
+	meta, err := json.Marshal(struct {
+		Kind Kind `json:"kind"`
+		Meta
+	}{KindMeta, l.Meta})
+	if err != nil {
+		return nil, err
+	}
+	buf.Write(meta)
+	buf.WriteByte('\n')
+	for _, e := range l.Events {
+		b, err := json.Marshal(e)
+		if err != nil {
+			return nil, err
+		}
+		buf.Write(b)
+		buf.WriteByte('\n')
+	}
+	return buf.Bytes(), nil
+}

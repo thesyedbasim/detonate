@@ -263,6 +263,14 @@ Code: `internal/event` (raw log format), `internal/normalize`, `internal/profile
 - **Lifecycle features are the script name**, so a changed script command is not itself a feature; its behavior is.
 - **Removed** is reported against the most recent baseline only; **added** is against the union of all baselines (stable and flaky).
 
+### M2 notes (decisions made while building, 2026-12-06)
+Code: `sandbox/` (observer, runner, registry config), `internal/observe` (translator), `fixtures/` (fake packages).
+- **Runtime:** plain Docker inside the Lima VM (Option B), fake fixtures only; gVisor replaces it in M5. The install container sits on a Docker `--internal` network whose only other member is the Verdaccio registry, so there is no route out. It runs as a non-root user with all capabilities dropped, no-new-privileges, a pid limit and a memory limit.
+- **Observer:** bpftrace tracepoints (execve enter and exit, openat, connect, sched_process_fork) filtered to the container's cgroup. The box starts idle, the observer attaches, then the work runs via `docker exec`, so nothing is missed.
+- **Failed execs are dropped** using the exit status: shells try every PATH entry and most attempts fail.
+- **Phases:** the harness runs `node -e require("<pkg>")` for the import phase; the translator starts that phase at that exec.
+- **Parent pids** come from fork events because bpftrace 0.20.2 aborts on `task_struct`. Working directory is therefore not captured directly: the observer reads `npm_package_json` from the exec environment, and the translator uses its directory as the exec cwd so normalize attributes lifecycle behavior to the package. Descendants inherit through ppid; a re-parented process (daemon, double fork) would be attributed to `tool`.
+
 ## 13. Interview cheat sheet
 
 - **Why differential?** Each package is its own baseline, so legitimately scary install behavior does not trigger alerts.

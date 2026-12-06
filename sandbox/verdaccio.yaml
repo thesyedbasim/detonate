@@ -1,0 +1,11 @@
+# Offline mirror: no uplinks, so nothing can be fetched from the real npm.
+storage: /verdaccio/storage
+auth:
+  htpasswd:
+    file: /verdaccio/storage/htpasswd
+    max_users: -1
+packages:
+  '**':
+    access: $all
+    publish: $all
+log: { type: stdout, format: pretty, level: warn }

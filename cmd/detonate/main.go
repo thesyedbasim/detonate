@@ -1,6 +1,7 @@
 // Command detonate analyzes raw sandbox event logs.
 //
 //	detonate profile [-o out.json] RUN.jsonl...        build one version's profile from its runs
+//	detonate translate ... RAW.json                    eBPF observer output to a raw event log
 //	detonate compare [-json] -new NEW.json -baseline OLD.json [-baseline OLDER.json ...]
 //
 // The sandbox that produces the logs arrives in M2; until then the logs are
@@ -15,12 +16,15 @@ import (
 	"strings"
 
 	"github.com/thesyedbasim/detonate/internal/analyze"
+	"github.com/thesyedbasim/detonate/internal/event"
+	"github.com/thesyedbasim/detonate/internal/observe"
 	"github.com/thesyedbasim/detonate/internal/profile"
 	"github.com/thesyedbasim/detonate/internal/score"
 )
 
 const usage = `usage:
   detonate profile [-o out.json] RUN.jsonl...
+  detonate translate -package P -version V -run N -home H -app-dir A [-honeytoken PATH=NAME ...] [-o out.jsonl] RAW.json
   detonate compare [-json] -new NEW.json -baseline OLD.json [-baseline OLDER.json ...]
 `
 
@@ -33,6 +37,8 @@ func main() {
 	switch os.Args[1] {
 	case "profile":
 		err = cmdProfile(os.Args[2:])
+	case "translate":
+		err = cmdTranslate(os.Args[2:])
 	case "compare":
 		var flagged bool
 		flagged, err = cmdCompare(os.Args[2:])
@@ -107,4 +113,49 @@ func cmdCompare(args []string) (flagged bool, err error) {
 		_, err = fmt.Print(rep.Text())
 	}
 	return rep.Verdict == score.Flag, err
+}
+
+func cmdTranslate(args []string) error {
+	fs := flag.NewFlagSet("translate", flag.ExitOnError)
+	m := event.Meta{}
+	fs.StringVar(&m.Package, "package", "", "package name")
+	fs.StringVar(&m.Version, "version", "", "package version")
+	fs.IntVar(&m.Run, "run", 1, "run number")
+	fs.StringVar(&m.Home, "home", "", "home directory inside the sandbox")
+	fs.StringVar(&m.AppDir, "app-dir", "", "app directory inside the sandbox")
+	out := fs.String("o", "", "write the log here instead of stdout")
+	var tokens list
+	fs.Var(&tokens, "honeytoken", "planted fake-secret file as PATH=NAME (repeatable)")
+	fs.Parse(args)
+	if fs.NArg() != 1 {
+		return fmt.Errorf("need exactly one RAW.json input")
+	}
+	if len(tokens) > 0 {
+		m.Honeytokens = map[string]string{}
+		for _, t := range tokens {
+			p, n, ok := strings.Cut(t, "=")
+			if !ok {
+				return fmt.Errorf("bad -honeytoken %q, want PATH=NAME", t)
+			}
+			m.Honeytokens[p] = n
+		}
+	}
+	f, err := os.Open(fs.Arg(0))
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	log, err := observe.Translate(f, observe.Options{Meta: m})
+	if err != nil {
+		return err
+	}
+	b, err := event.Marshal(log)
+	if err != nil {
+		return err
+	}
+	if *out == "" {
+		_, err = os.Stdout.Write(b)
+		return err
+	}
+	return os.WriteFile(*out, b, 0o644)
 }

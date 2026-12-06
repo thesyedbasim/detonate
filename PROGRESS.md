@@ -4,10 +4,10 @@
 > Update this file at the end of every working session: milestone status, the current milestone's checklist, the session log, and open items.
 
 **Last updated:** 2026-12-06
-**Current milestone:** M1 Pure core (built and tested; owner items open: review decisions, explain-it question)
+**Current milestone:** M2 Minimal sandbox (built; owner item open: explain-it question)
 **Repo:** https://github.com/thesyedbasim/detonate (public)
 **Also open:** M0 owner items (GCP question, M0 explain-it question)
-**Next milestone:** M2 Minimal sandbox (not started; Claude explains its components first and the owner approves)
+**Next milestone:** M3 Canaries and stability (not started; first Claude explains first and the owner approves)
 
 ---
 
@@ -32,7 +32,7 @@ Status values: `not started`, `in progress`, `built` (works, owner items open), 
 |---|---|---|---|---|
 | M0 | Setup and safety | **built** | A trivial program runs in the VM from the repo; nothing else mounted | Why must real malware never go through the mount? |
 | M1 | Pure core | **built** | Profile schema, normalize, diff, score as pure Go functions; all unit and golden tests pass with no sandbox | Walk one raw event through to a feature and to points |
-| M2 | Minimal sandbox | not started | Docker plus eBPF observer in the VM, local npm mirror (Verdaccio), one fixture installed offline; raw events saved to a file | What can this observer see, and what can it not? |
+| M2 | Minimal sandbox | **built** | Docker plus eBPF observer in the VM, local npm mirror (Verdaccio), one fixture installed offline; raw events saved to a file | What can this observer see, and what can it not? |
 | M3 | Canaries and stability | not started | Honeytokens, DNS sinkhole, logging proxy, install and import phases, N runs with intersection; token touch and leak detected; stable set identical across reruns | Why is an env var read invisible, and how do you catch it? |
 | M4 | Fixtures and CI | not started | Six fixture pairs with expected files in GitHub Actions; CI fails when a verdict changes | Why keep a known-miss fixture? |
 | M5 | gVisor path | not started | Same fixtures under gVisor give the same verdicts, or differences are explained | Why gVisor over Docker, and what did it cost? |
@@ -70,12 +70,30 @@ Detail per milestone: `README.md` section 12c.
 - [ ] **Owner:** review the decisions in README "M1 notes" (they refine sections 6 and 7)
 - [ ] **Owner:** answer "Walk one raw event through to a feature and to points" without notes
 
+## 4c. M2 checklist (minimal sandbox)
+
+- [x] Docker (29.1, systemd cgroups) installed in the Lima VM; `node:22-slim` and `verdaccio/verdaccio:6` pulled
+- [x] Offline registry: Verdaccio on a Docker `--internal` network (no route out), no uplinks (`sandbox/verdaccio.yaml`)
+- [x] Fake fixture `fixtures/color-utils-1.0.1` (postinstall reads `~/.npmrc` and tries to reach 203.0.113.9)
+- [x] eBPF observer: bpftrace script filtered to the container's cgroup (`sandbox/observer.bt`): execve (with exit status), openat, connect, fork
+- [x] Translator `internal/observe` + `detonate translate`, unit-tested; raw bpftrace JSON becomes the M1 event log
+- [x] One command runs it all: `bash sandbox/run-fixture.sh fixtures/color-utils-1.0.1 1` (in the VM); output in the VM at `~/detonate-out/`, a copy in `runs/` (gitignored)
+- [x] Done check: ~3,450 real events in a file; `detonate profile` accepts it; isolation check still passes
+- [ ] **Owner:** answer "What can this observer see, and what can it not?" without notes
+- [x] **Origin gap fixed:** the observer reads `npm_package_json` from the exec environment (bpftrace 0.20.2 cannot read cwd), the translator sets the exec cwd to that package dir, and normalize now attributes the postinstall's `net.connect:203.0.113.9:80`, `file.read:credential:~/.npmrc` and `exec:node` to origin `self`. Limit: only lifecycle scripts carry the variable; descendants inherit through ppid, so a process re-parented away (double fork, daemon) would fall back to `tool`.
+
+Observer limits found while building (record for the explain-it answer):
+- Sees syscalls only: execve, openat, connect, fork. No env-var reads, no DNS names (only the IP asked of 127.0.0.11:53), no payloads.
+- Relative paths in `openat` stay relative (no per-process cwd); IPv6 connects are not recorded yet; argv is cut at 8 entries and at the first empty entry; some argv strings read empty when the page is not resident (e.g. `sh -c ...` from npm).
+- Real installs are noisy: 3,440 opens for one tiny package; the system-library noise rule drops most of them.
+
 ## 5. How to resume (commands)
 
 ```bash
 limactl start detonate                                            # boot the VM
 limactl shell --workdir /detonate detonate bash vm/check-isolation.sh   # verify isolation
 limactl shell --workdir /detonate detonate bash -lc 'go test ./... && go run ./cmd/smoke'
+limactl shell --workdir /detonate detonate bash -lc 'bash sandbox/run-fixture.sh fixtures/color-utils-1.0.1 1'   # M2: one fixture run
 limactl stop detonate                                             # when finished
 ```
 
@@ -102,6 +120,9 @@ Edit code on the Mac; run it in the VM. The mount is read-only, so the VM cannot
 | `internal/profile` | Features, profiles, stable/flaky sets |
 | `internal/diff` | Set subtraction against the baseline union |
 | `internal/score` | Weighted rules, reasons, verdicts |
+| `internal/observe` | eBPF observer output to raw events (M2) |
+| `sandbox/` | `observer.bt` (bpftrace), `run-fixture.sh`, `verdaccio.yaml` |
+| `fixtures/` | Fake packages that run in the sandbox |
 | `internal/analyze` | Wiring, report rendering, golden tests and cases |
 | `.github/workflows/ci.yml` | CI: go vet, go test, smoke run |
 | `design/boards/` | 23 design boards (Design artifact: https://claude.ai/artifact/DSfGNm6Bw5UBkcd4Aqpydv) |
@@ -118,6 +139,7 @@ Edit code on the Mac; run it in the VM. The mount is read-only, so the VM cannot
 
 ## 8. Session log (newest first)
 
+- **2026-12-06** M2 built: Docker in the VM, offline Verdaccio on an internal network, bpftrace observer, translator, one fixture run produces ~3,450 real events and `detonate profile` accepts them. Owner approved Docker for M2 on condition that gVisor follows in M5. Found: bpftrace 0.20.2 crashes on `task_struct` reads, so ppid comes from fork events and cwd is missing (origin gap, 4c). Origin gap then fixed (npm_package_json from the exec environment). Nothing committed yet.
 - **2026-12-06** M1 built: raw event format, normalize, profile, diff, score, report, CLI; unit tests plus nine golden cases, all passing in the VM. Decisions recorded in README "M1 notes". Go installed on the Mac (only for regenerating golden files). GCP-vs-local question still open.
 - **2026-12-06** Added MIT license (owner's choice).
 - **2026-12-06** Published: public repo https://github.com/thesyedbasim/detonate, first CI run green. Before pushing, removed the GCP project ID and absolute Mac paths (generator scripts now use paths relative to the repo) and folded those fixes into the unpushed commits so they never reached GitHub.
