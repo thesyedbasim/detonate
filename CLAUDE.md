@@ -2,7 +2,7 @@
 
 Start every session by reading, in order:
 1. `PROGRESS.md`: current milestone, checklist, open owner items, session log.
-2. `README.md`: the design brief (section 0 for working rules, 12c for the milestone plan).
+2. `docs/DESIGN.md`: the design brief (section 0 for working rules, 12c for the milestone plan).
 
 Working rules (short form; details in PROGRESS.md section 2):
 - Teach before building: explain a milestone's components and get the owner's approval before writing its code.

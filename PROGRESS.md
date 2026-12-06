@@ -1,6 +1,6 @@
 # Detonate progress tracker
 
-> **Single source of truth for where the project stands.** A new session reads this file, then `README.md` (the design brief).
+> **Single source of truth for where the project stands.** A new session reads this file, then `docs/DESIGN.md` (the design brief).
 > Update this file at the end of every working session: milestone status, the current milestone's checklist, the session log, and open items.
 
 **Last updated:** 2026-12-06
@@ -13,7 +13,7 @@
 
 ## 1. What this project is (30 seconds)
 
-Detonate installs a new npm (later PyPI) release in a sandbox, records what it does (processes, files, network), diffs that against the package's previous versions, and gives a deterministic, explainable risk score. Each package is its own baseline. Open-source resume and learning project: no live service, a backtest on known compromised releases is the centerpiece. Full design: `README.md`.
+Detonate installs a new npm (later PyPI) release in a sandbox, records what it does (processes, files, network), diffs that against the package's previous versions, and gives a deterministic, explainable risk score. Each package is its own baseline. Open-source resume and learning project: no live service, a backtest on known compromised releases is the centerpiece. Full design: `docs/DESIGN.md`.
 
 ## 2. How we work (rules that carry across sessions)
 
@@ -39,7 +39,7 @@ Status values: `not started`, `in progress`, `built` (works, owner items open), 
 | M6 | Backtest | not started | Results report committed: counts, missed list, threshold curve (disposable GCP VM) | What does "k of N" mean, and what does it not mean? |
 | M7 | Polish | not started | A stranger can clone the repo and reproduce the fixtures; demo recorded | Give the 60-second pitch |
 
-Detail per milestone: `README.md` section 12c.
+Detail per milestone: `docs/DESIGN.md` section 12c.
 
 ## 4. Current milestone: M0 checklist
 
@@ -67,7 +67,7 @@ Detail per milestone: `README.md` section 12c.
 - [x] Unit tests (table-driven) for every stage
 - [x] Nine golden cases with hand-written logs and hand-decided verdicts: the six planned fixtures plus `dep-curl`, `union-baseline`, `stable-set` (`internal/analyze/testdata/cases`)
 - [x] All tests pass in the VM and on the Mac; CI adds a gofmt check
-- [ ] **Owner:** review the decisions in README "M1 notes" (they refine sections 6 and 7)
+- [ ] **Owner:** review the decisions in docs/DESIGN.md "M1 notes" (they refine sections 6 and 7)
 - [ ] **Owner:** answer "Walk one raw event through to a feature and to points" without notes
 
 ## 4c. M2 checklist (minimal sandbox)
@@ -106,7 +106,8 @@ Edit code on the Mac; run it in the VM. The mount is read-only, so the VM cannot
 
 | Path | What it is |
 |---|---|
-| `README.md` | Design brief: decisions, sandbox, scoring, backtest, milestones (12c) |
+| `README.md` | Public project overview |
+| `docs/DESIGN.md` | Design brief: decisions, sandbox, scoring, backtest, milestones (12c) |
 | `PROGRESS.md` | This tracker |
 | `LICENSE` | MIT |
 | `CLAUDE.md` | Tells new Claude sessions to read this file first |
@@ -127,10 +128,10 @@ Edit code on the Mac; run it in the VM. The mount is read-only, so the VM cannot
 | `.github/workflows/ci.yml` | CI: go vet, go test, smoke run |
 | `design/boards/` | 23 design boards (Design artifact: https://claude.ai/artifact/DSfGNm6Bw5UBkcd4Aqpydv) |
 
-## 7. Open decisions (from README section 11)
+## 7. Open decisions (from docs/DESIGN.md section 11)
 
 - Telemetry option: A (recommended), B (fallback for M2), or C later
-- Feature naming and credential-path list: first version decided in M1 (README "M1 notes"); revisit after the backtest
+- Feature naming and credential-path list: first version decided in M1 (docs/DESIGN.md "M1 notes"); revisit after the backtest
 - **GCP or local backtest VM** (asked 2026-12-06, not yet answered): proposal is a local disposable Lima VM with nothing mounted and no internet as the default, GCP optional; would drop the budget alert from M0
 - Weights and thresholds (tuned on the backtest)
 - N (runs per version) and K (baseline window)
@@ -140,7 +141,7 @@ Edit code on the Mac; run it in the VM. The mount is read-only, so the VM cannot
 ## 8. Session log (newest first)
 
 - **2026-12-06** M2 built: Docker in the VM, offline Verdaccio on an internal network, bpftrace observer, translator, one fixture run produces ~3,450 real events and `detonate profile` accepts them. Owner approved Docker for M2 on condition that gVisor follows in M5. Found: bpftrace 0.20.2 crashes on `task_struct` reads, so ppid comes from fork events and cwd is missing (origin gap, 4c). Origin gap then fixed (npm_package_json from the exec environment). Nothing committed yet.
-- **2026-12-06** M1 built: raw event format, normalize, profile, diff, score, report, CLI; unit tests plus nine golden cases, all passing in the VM. Decisions recorded in README "M1 notes". Go installed on the Mac (only for regenerating golden files). GCP-vs-local question still open.
+- **2026-12-06** M1 built: raw event format, normalize, profile, diff, score, report, CLI; unit tests plus nine golden cases, all passing in the VM. Decisions recorded in docs/DESIGN.md "M1 notes". Go installed on the Mac (only for regenerating golden files). GCP-vs-local question still open.
 - **2026-12-06** Added MIT license (owner's choice).
 - **2026-12-06** Published: public repo https://github.com/thesyedbasim/detonate, first CI run green. Before pushing, removed the GCP project ID and absolute Mac paths (generator scripts now use paths relative to the repo) and folded those fixes into the unpushed commits so they never reached GitHub.
 - **2026-12-06** M0 built. Lima VM `detonate` with a single read-only mount; isolation check and Go smoke test pass in the VM; CI workflow and `.gitignore` written; local git init with first commit. Found: Lima's stock Ubuntu template mounts the whole home folder, so the config avoids it. Found: the owner's separate Colima VM (used for Docker) likely mounts home too; never run fixtures there. Added this tracker and `CLAUDE.md`.
