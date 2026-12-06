@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Verdicts and False Positives</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position: relative; width: 1440px; height: 1012px; background: #F5F7F9; color: #14202B; font-family: 'IBM Plex Sans', system-ui, sans-serif; overflow: hidden">
+<div style="position: absolute; left: 64px; top: 188px; width: 1312px; height: 250px; box-sizing: border-box; background: #E9EDF2; border: 1px solid #C3CCD6; border-radius: 14px"></div>
+<div style="position: absolute; left: 64px; top: 478px; width: 1312px; height: 480px; box-sizing: border-box; background: #E9EDF2; border: 1px solid #C3CCD6; border-radius: 14px"></div>
+<div style="position: absolute; left: 96px; top: 252px; width: 400px; height: 110px; box-sizing: border-box; padding: 10px; display: flex; align-items: center; justify-content: center; text-align: center; background: #E1F3E7; border: 2px solid #14202B; border-radius: 10px; color: #14202B; line-height: 1.3"><span><b style="font-size: 15px; font-weight: 600">Pass: 0 to 29</b><br><span style="font-size: 12.5px; font-weight: 400; color: #34465A">Nothing worth a human look</span></span></div>
+<div style="position: absolute; left: 520px; top: 252px; width: 400px; height: 110px; box-sizing: border-box; padding: 10px; display: flex; align-items: center; justify-content: center; text-align: center; background: #FDF1D6; border: 2px solid #14202B; border-radius: 10px; color: #14202B; line-height: 1.3"><span><b style="font-size: 15px; font-weight: 600">Review: 30 to 69</b><br><span style="font-size: 12.5px; font-weight: 400; color: #34465A">Worth reading the report</span></span></div>
+<div style="position: absolute; left: 944px; top: 252px; width: 400px; height: 110px; box-sizing: border-box; padding: 10px; display: flex; align-items: center; justify-content: center; text-align: center; background: #FDECEA; border: 2px solid #14202B; border-radius: 10px; color: #14202B; line-height: 1.3"><span><b style="font-size: 15px; font-weight: 600">Flag: 70 to 100</b><br><span style="font-size: 12.5px; font-weight: 400; color: #34465A">Treat as suspect and investigate</span></span></div>
+<div style="position: absolute; left: 96px; top: 534px; width: 400px; height: 130px; box-sizing: border-box; padding: 10px; display: flex; align-items: center; justify-content: center; text-align: center; background: #FFFFFF; border: 1.5px solid #7B8A99; border-radius: 10px; color: #14202B; line-height: 1.3"><span><b style="font-size: 15px; font-weight: 600">Stable sets</b><br><span style="font-size: 12.5px; font-weight: 400; color: #34465A">Flaky behavior never enters the diff</span></span></div>
+<div style="position: absolute; left: 520px; top: 534px; width: 400px; height: 130px; box-sizing: border-box; padding: 10px; display: flex; align-items: center; justify-content: center; text-align: center; background: #FFFFFF; border: 1.5px solid #7B8A99; border-radius: 10px; color: #14202B; line-height: 1.3"><span><b style="font-size: 15px; font-weight: 600">Union baseline</b><br><span style="font-size: 12.5px; font-weight: 400; color: #34465A">Compare against the last few versions, not one</span></span></div>
+<div style="position: absolute; left: 944px; top: 534px; width: 400px; height: 130px; box-sizing: border-box; padding: 10px; display: flex; align-items: center; justify-content: center; text-align: center; background: #E1EAFB; border: 1.5px solid #2B59C3; border-radius: 10px; color: #14202B; line-height: 1.3"><span><b style="font-size: 15px; font-weight: 600">Allowlist</b><br><span style="font-size: 12.5px; font-weight: 400; color: #34465A">Registry hosts and known toolchain downloads weigh little or nothing</span></span></div>
+<div style="position: absolute; left: 96px; top: 696px; width: 616px; height: 130px; box-sizing: border-box; padding: 10px; display: flex; align-items: center; justify-content: center; text-align: center; background: #E1EAFB; border: 1.5px solid #2B59C3; border-radius: 10px; color: #14202B; line-height: 1.3"><span><b style="font-size: 15px; font-weight: 600">Origin split</b><br><span style="font-size: 12.5px; font-weight: 400; color: #34465A">Behavior from a new dependency is reported apart from the package itself</span></span></div>
+<div style="position: absolute; left: 736px; top: 696px; width: 608px; height: 130px; box-sizing: border-box; padding: 10px; display: flex; align-items: center; justify-content: center; text-align: center; background: #E1EAFB; border: 1.5px solid #2B59C3; border-radius: 10px; color: #14202B; line-height: 1.3"><span><b style="font-size: 15px; font-weight: 600">Category scaling</b><br><span style="font-size: 12.5px; font-weight: 400; color: #34465A">A new tmp write is worth nothing, a new ssh key read is worth a lot</span></span></div>
+<div style="position: absolute; left: 96px; top: 858px; width: 1248px; height: 72px; box-sizing: border-box; padding: 10px; display: flex; align-items: center; justify-content: center; text-align: center; background: #E1F3E7; border: 1.5px solid #1F7A3D; border-radius: 10px; color: #14202B; line-height: 1.3"><span><b style="font-size: 15px; font-weight: 600">Every point has a reason</b><br><span style="font-size: 12.5px; font-weight: 400; color: #34465A">The report lists each added feature, the rule that fired and a pointer to the raw event. That is what makes it explainable.</span></span></div>
+<div style="position: absolute; left: 64px; top: 64px; font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -0.01em">From score to verdict, and keeping false alarms low</div>
+<div style="position: absolute; left: 64px; top: 104px; width: 1100px; font-size: 15px; line-height: 22px; color: #34465A">Thresholds turn the score into an action. Several design choices keep benign releases below the line.</div>
+<div style="position: absolute; left: 64px; top: 142px; display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 13px; line-height: 18px; color: #14202B"><span style="display: inline-flex; align-items: center; gap: 7px"><span style="display: inline-block; width: 14px; height: 14px; box-sizing: border-box; border-radius: 4px; background: #E1F3E7; border: 1.5px solid #1F7A3D"></span>Pass</span><span style="display: inline-flex; align-items: center; gap: 7px"><span style="display: inline-block; width: 14px; height: 14px; box-sizing: border-box; border-radius: 4px; background: #FDF1D6; border: 1.5px solid #A15C07"></span>Review</span><span style="display: inline-flex; align-items: center; gap: 7px"><span style="display: inline-block; width: 14px; height: 14px; box-sizing: border-box; border-radius: 4px; background: #FDECEA; border: 1.5px solid #B42318"></span>Flag</span><span style="display: inline-flex; align-items: center; gap: 7px"><span style="display: inline-block; width: 14px; height: 14px; box-sizing: border-box; border-radius: 4px; background: #E1EAFB; border: 1.5px solid #2B59C3"></span>Noise control</span></div>
+<div style="position: absolute; left: 88px; top: 204px; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; line-height: 16px; letter-spacing: 0.08em; font-weight: 500; color: #34465A">SCORE TO VERDICT</div>
+<div style="position: absolute; left: 96px; top: 386px; width: 1240px; font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 13px; line-height: 19px; font-weight: 400; color: #34465A; text-align: left">Cut-offs are tuned on the backtest so benign releases stay under the review line while known-bad ones land above it.</div>
+<div style="position: absolute; left: 88px; top: 494px; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; line-height: 16px; letter-spacing: 0.08em; font-weight: 500; color: #34465A">FALSE-POSITIVE CONTROLS</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1012}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

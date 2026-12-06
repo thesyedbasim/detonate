@@ -1,0 +1,63 @@
+# Lima VM for local Detonate development (fake fixtures only).
+#
+# Create:  ./vm/create.sh            (fills in the repo path and creates the VM)
+# Start:   limactl start detonate
+# Shell:   limactl shell detonate
+# Check:   limactl shell --workdir /detonate detonate bash /detonate/vm/check-isolation.sh
+#
+# Safety rules this file encodes:
+#  - We do NOT inherit Lima's `_default/mounts` template, which mounts your
+#    whole home directory (~). Only the Detonate folder is shared.
+#  - The project is mounted READ-ONLY. If code in the VM misbehaves it cannot
+#    edit files on the Mac (for example plant a .git/hooks script that would
+#    then run on the Mac on your next commit).
+#  - No SSH agent forwarding, no container runtime yet (Docker arrives in M2).
+#  - Real malware never runs here. Real samples only go to a disposable cloud
+#    VM with nothing mounted (M6).
+
+minimumLimaVersion: 2.0.0
+
+base:
+- template:_images/ubuntu-24.04
+
+vmType: vz
+cpus: 4
+memory: 4GiB
+disk: 30GiB
+
+mountType: virtiofs
+mounts:
+# vm/create.sh replaces this placeholder with the absolute repo path.
+- location: "/REPLACED-BY-CREATE-SCRIPT"
+  mountPoint: /detonate
+  writable: false
+
+ssh:
+  forwardAgent: false
+  forwardX11: false
+
+containerd:
+  system: false
+  user: false
+
+provision:
+- mode: system
+  script: |
+    #!/bin/bash
+    set -eux -o pipefail
+    GO_VERSION=1.27.4
+    case "$(uname -m)" in
+      aarch64) GO_ARCH=arm64; GO_SHA=3392582988a273a87ab5043ee1b2c9c17a2c3c00580bf9326c47a2e0aaaeac92 ;;
+      x86_64)  GO_ARCH=amd64; GO_SHA=7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840 ;;
+      *) echo "unsupported arch"; exit 1 ;;
+    esac
+    if [ ! -x /usr/local/go/bin/go ] || ! /usr/local/go/bin/go version | grep -q "go${GO_VERSION} "; then
+      curl -fsSLo /tmp/go.tgz "https://go.dev/dl/go${GO_VERSION}.linux-${GO_ARCH}.tar.gz"
+      echo "${GO_SHA}  /tmp/go.tgz" | sha256sum -c -
+      rm -rf /usr/local/go && tar -C /usr/local -xzf /tmp/go.tgz && rm /tmp/go.tgz
+    fi
+    echo 'export PATH=$PATH:/usr/local/go/bin' > /etc/profile.d/go.sh
+
+message: |
+  Detonate VM is up. Only the project is mounted, read-only, at /detonate.
+  Verify:  limactl shell --workdir /detonate detonate bash /detonate/vm/check-isolation.sh

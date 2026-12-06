@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Presenting Results</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position: relative; width: 1440px; height: 940px; background: #F5F7F9; color: #14202B; font-family: 'IBM Plex Sans', system-ui, sans-serif; overflow: hidden">
+<div style="position: absolute; left: 64px; top: 188px; width: 1312px; height: 300px; box-sizing: border-box; background: #E9EDF2; border: 1px solid #C3CCD6; border-radius: 14px"></div>
+<div style="position: absolute; left: 64px; top: 528px; width: 1312px; height: 400px; box-sizing: border-box; background: #E9EDF2; border: 1px solid #C3CCD6; border-radius: 14px"></div>
+<div style="position: absolute; left: 96px; top: 244px; width: 700px; height: 200px; box-sizing: border-box; padding: 10px 14px; display: flex; align-items: center; justify-content: flex-start; text-align: left; background: #FFFFFF; border: 1.5px solid #7B8A99; border-radius: 10px; color: #14202B; line-height: 1.35"><span style="font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 13px; font-weight: 400">Set                       Result<br>-----------------------------------------<br>Compromised releases      k of N flagged<br>Synthetic injected        k of N flagged<br>Benign releases           f false alarms per 1,000</span></div>
+<div style="position: absolute; left: 96px; top: 592px; width: 300px; height: 150px; box-sizing: border-box; padding: 10px; display: flex; align-items: center; justify-content: center; text-align: center; background: #E1F3E7; border: 1.5px solid #1F7A3D; border-radius: 10px; color: #14202B; line-height: 1.3"><span><b style="font-size: 15px; font-weight: 600">Missed list</b><br><span style="font-size: 12.5px; font-weight: 400; color: #34465A">Each miss with the reason it was missed.</span></span></div>
+<div style="position: absolute; left: 420px; top: 592px; width: 300px; height: 150px; box-sizing: border-box; padding: 10px; display: flex; align-items: center; justify-content: center; text-align: center; background: #E1F3E7; border: 1.5px solid #1F7A3D; border-radius: 10px; color: #14202B; line-height: 1.3"><span><b style="font-size: 15px; font-weight: 600">Threshold curve</b><br><span style="font-size: 12.5px; font-weight: 400; color: #34465A">Recall against false positives as the line moves.</span></span></div>
+<div style="position: absolute; left: 744px; top: 592px; width: 300px; height: 150px; box-sizing: border-box; padding: 10px; display: flex; align-items: center; justify-content: center; text-align: center; background: #E1F3E7; border: 1.5px solid #1F7A3D; border-radius: 10px; color: #14202B; line-height: 1.3"><span><b style="font-size: 15px; font-weight: 600">Method and split</b><br><span style="font-size: 12.5px; font-weight: 400; color: #34465A">Which releases tuned the weights and which were held out.</span></span></div>
+<div style="position: absolute; left: 1068px; top: 592px; width: 300px; height: 150px; box-sizing: border-box; padding: 10px; display: flex; align-items: center; justify-content: center; text-align: center; background: #FDF1D6; border: 1.5px solid #A15C07; border-radius: 10px; color: #14202B; line-height: 1.3"><span><b style="font-size: 15px; font-weight: 600">Sample limits</b><br><span style="font-size: 12.5px; font-weight: 400; color: #34465A">How many cases there are and why that is small.</span></span></div>
+<div style="position: absolute; left: 96px; top: 782px; width: 1248px; height: 110px; box-sizing: border-box; padding: 10px; display: flex; align-items: center; justify-content: center; text-align: center; background: #E1F3E7; border: 1.5px solid #1F7A3D; border-radius: 10px; color: #14202B; line-height: 1.3"><span><b style="font-size: 15px; font-weight: 600">A limitations section is a strength</b><br><span style="font-size: 12.5px; font-weight: 400; color: #34465A">Interviewers probe weak spots. If you listed them first, with reasons, you control that conversation.</span></span></div>
+<div style="position: absolute; left: 64px; top: 64px; font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -0.01em">Presenting the results</div>
+<div style="position: absolute; left: 64px; top: 104px; width: 1100px; font-size: 15px; line-height: 22px; color: #34465A">Counts, not just percentages. Show what failed. Label synthetic cases as synthetic.</div>
+<div style="position: absolute; left: 64px; top: 142px; display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 13px; line-height: 18px; color: #14202B"><span style="display: inline-flex; align-items: center; gap: 7px"><span style="display: inline-block; width: 14px; height: 14px; box-sizing: border-box; border-radius: 4px; background: #FFFFFF; border: 1.5px solid #7B8A99"></span>Results table</span><span style="display: inline-flex; align-items: center; gap: 7px"><span style="display: inline-block; width: 14px; height: 14px; box-sizing: border-box; border-radius: 4px; background: #E1F3E7; border: 1.5px solid #1F7A3D"></span>Publish this</span><span style="display: inline-flex; align-items: center; gap: 7px"><span style="display: inline-block; width: 14px; height: 14px; box-sizing: border-box; border-radius: 4px; background: #FDF1D6; border: 1.5px solid #A15C07"></span>Be upfront about this</span></div>
+<div style="position: absolute; left: 88px; top: 204px; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; line-height: 16px; letter-spacing: 0.08em; font-weight: 500; color: #34465A">A RESULTS TABLE (SHAPE ONLY, FILL WITH REAL COUNTS)</div>
+<div style="position: absolute; left: 836px; top: 252px; width: 500px; font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 13px; line-height: 19px; font-weight: 400; color: #34465A; text-align: left">Real compromised releases and synthetic injected ones are separate rows. Never blend them into one percentage.</div>
+<div style="position: absolute; left: 88px; top: 544px; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; line-height: 16px; letter-spacing: 0.08em; font-weight: 500; color: #34465A">ALSO PUBLISH</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":940}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,259 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-04T12:00:00Z"
+ },
+ "title": "Detonate Sandbox Architecture",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 764,
+   "title": "1 \u00b7 Pipeline"
+  },
+  "Sandbox.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 1060,
+   "title": "2 \u00b7 Inside the sandbox"
+  },
+  "Syscalls.dc.html": {
+   "x": 0,
+   "y": 1180,
+   "w": 1440,
+   "h": 892,
+   "title": "3 \u00b7 Docker vs gVisor"
+  },
+  "Telemetry.dc.html": {
+   "x": 1520,
+   "y": 1180,
+   "w": 1440,
+   "h": 936,
+   "title": "4 \u00b7 Watching the package"
+  },
+  "Glossary.dc.html": {
+   "x": 0,
+   "y": 2236,
+   "w": 1440,
+   "h": 1240,
+   "title": "5 \u00b7 Glossary"
+  },
+  "Normalize.dc.html": {
+   "x": 0,
+   "y": 3856,
+   "w": 1440,
+   "h": 948,
+   "title": "6 \u00b7 Raw events to features"
+  },
+  "Anatomy.dc.html": {
+   "x": 1520,
+   "y": 3856,
+   "w": 1440,
+   "h": 948,
+   "title": "7 \u00b7 Anatomy of a profile"
+  },
+  "Stability.dc.html": {
+   "x": 0,
+   "y": 4924,
+   "w": 1440,
+   "h": 1012,
+   "title": "8 \u00b7 Stable sets and baselines"
+  },
+  "Visibility.dc.html": {
+   "x": 1520,
+   "y": 4924,
+   "w": 1440,
+   "h": 856,
+   "title": "9 \u00b7 What can be seen"
+  },
+  "Diff.dc.html": {
+   "x": 0,
+   "y": 6436,
+   "w": 1440,
+   "h": 920,
+   "title": "10 \u00b7 Diffing two profiles"
+  },
+  "Scoring.dc.html": {
+   "x": 1520,
+   "y": 6436,
+   "w": 1440,
+   "h": 1012,
+   "title": "11 \u00b7 Scoring the diff"
+  },
+  "Verdict.dc.html": {
+   "x": 0,
+   "y": 7568,
+   "w": 1440,
+   "h": 1012,
+   "title": "12 \u00b7 Verdicts and false positives"
+  },
+  "Pipeline.dc.html": {
+   "x": 0,
+   "y": 9080,
+   "w": 1440,
+   "h": 940,
+   "title": "13 \u00b7 The backtest pipeline"
+  },
+  "Metrics.dc.html": {
+   "x": 1520,
+   "y": 9080,
+   "w": 1440,
+   "h": 970,
+   "title": "14 \u00b7 Metrics and honest claims"
+  },
+  "Pitfalls.dc.html": {
+   "x": 0,
+   "y": 10140,
+   "w": 1440,
+   "h": 980,
+   "title": "15 \u00b7 Safe handling and pitfalls"
+  },
+  "Fixtures.dc.html": {
+   "x": 0,
+   "y": 11620,
+   "w": 1440,
+   "h": 940,
+   "title": "16 \u00b7 Fake-malicious fixtures"
+  },
+  "CI.dc.html": {
+   "x": 1520,
+   "y": 11620,
+   "w": 1440,
+   "h": 900,
+   "title": "17 \u00b7 The CI loop"
+  },
+  "Layers.dc.html": {
+   "x": 0,
+   "y": 12680,
+   "w": 1440,
+   "h": 900,
+   "title": "18 \u00b7 The test layers"
+  },
+  "ReadmeStructure.dc.html": {
+   "x": 0,
+   "y": 14080,
+   "w": 1440,
+   "h": 960,
+   "title": "19 \u00b7 README structure"
+  },
+  "ResultsPage.dc.html": {
+   "x": 1520,
+   "y": 14080,
+   "w": 1440,
+   "h": 940,
+   "title": "20 \u00b7 Presenting results"
+  },
+  "DemoFlow.dc.html": {
+   "x": 0,
+   "y": 15160,
+   "w": 1440,
+   "h": 840,
+   "title": "21 \u00b7 The demo flow"
+  },
+  "Milestones.dc.html": {
+   "x": 0,
+   "y": 16500,
+   "w": 1440,
+   "h": 980,
+   "title": "22 \u00b7 Build milestones"
+  },
+  "M0.dc.html": {
+   "x": 0,
+   "y": 17980,
+   "w": 1440,
+   "h": 860,
+   "title": "23 \u00b7 M0 setup and safety"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Sandbox.dc.html",
+  "Syscalls.dc.html",
+  "Telemetry.dc.html",
+  "Glossary.dc.html",
+  "Normalize.dc.html",
+  "Anatomy.dc.html",
+  "Stability.dc.html",
+  "Visibility.dc.html",
+  "Diff.dc.html",
+  "Scoring.dc.html",
+  "Verdict.dc.html",
+  "Pipeline.dc.html",
+  "Metrics.dc.html",
+  "Pitfalls.dc.html",
+  "Fixtures.dc.html",
+  "CI.dc.html",
+  "Layers.dc.html",
+  "ReadmeStructure.dc.html",
+  "ResultsPage.dc.html",
+  "DemoFlow.dc.html",
+  "Milestones.dc.html",
+  "M0.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": -260,
+   "text": "Detonate sandbox architecture",
+   "kind": "title1",
+   "maxW": 2960
+  },
+  "t2": {
+   "x": 0,
+   "y": 3596,
+   "text": "The behavior profile format",
+   "kind": "title1",
+   "maxW": 2960
+  },
+  "t3": {
+   "x": 0,
+   "y": 6176,
+   "text": "Diff and scoring",
+   "kind": "title1",
+   "maxW": 2960
+  },
+  "t4": {
+   "x": 0,
+   "y": 8820,
+   "text": "Backtest methodology",
+   "kind": "title1",
+   "maxW": 2960
+  },
+  "t5": {
+   "x": 0,
+   "y": 11360,
+   "text": "Fixtures and CI",
+   "kind": "title1",
+   "maxW": 2960
+  },
+  "t6": {
+   "x": 0,
+   "y": 13820,
+   "text": "README, results and demo",
+   "kind": "title1",
+   "maxW": 2960
+  },
+  "t7": {
+   "x": 0,
+   "y": 16240,
+   "text": "Build plan",
+   "kind": "title1",
+   "maxW": 2960
+  },
+  "t8": {
+   "x": 0,
+   "y": 17720,
+   "text": "M0 walkthrough",
+   "kind": "title1",
+   "maxW": 2960
+  }
+ },
+ "designSystems": []
+}

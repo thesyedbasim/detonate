@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Safe Handling and Pitfalls</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position: relative; width: 1440px; height: 980px; background: #F5F7F9; color: #14202B; font-family: 'IBM Plex Sans', system-ui, sans-serif; overflow: hidden">
+<div style="position: absolute; left: 64px; top: 188px; width: 1312px; height: 300px; box-sizing: border-box; background: #E9EDF2; border: 1px solid #C3CCD6; border-radius: 14px"></div>
+<div style="position: absolute; left: 64px; top: 528px; width: 1312px; height: 400px; box-sizing: border-box; background: #E9EDF2; border: 1px solid #C3CCD6; border-radius: 14px"></div>
+<div style="position: absolute; left: 96px; top: 252px; width: 300px; height: 200px; box-sizing: border-box; padding: 10px; display: flex; align-items: center; justify-content: center; text-align: center; background: #D3EEE9; border: 1.5px solid #0F766E; border-radius: 10px; color: #14202B; line-height: 1.3"><span><b style="font-size: 15px; font-weight: 600">Disposable VM</b><br><span style="font-size: 12.5px; font-weight: 400; color: #34465A">A separate cloud VM with nothing mounted. Delete it when done.</span></span></div>
+<div style="position: absolute; left: 420px; top: 252px; width: 300px; height: 200px; box-sizing: border-box; padding: 10px; display: flex; align-items: center; justify-content: center; text-align: center; background: #D3EEE9; border: 1.5px solid #0F766E; border-radius: 10px; color: #14202B; line-height: 1.3"><span><b style="font-size: 15px; font-weight: 600">No real secrets</b><br><span style="font-size: 12.5px; font-weight: 400; color: #34465A">Only honeytokens in the environment, never your own keys.</span></span></div>
+<div style="position: absolute; left: 744px; top: 252px; width: 300px; height: 200px; box-sizing: border-box; padding: 10px; display: flex; align-items: center; justify-content: center; text-align: center; background: #D3EEE9; border: 1.5px solid #0F766E; border-radius: 10px; color: #14202B; line-height: 1.3"><span><b style="font-size: 15px; font-weight: 600">Never commit samples</b><br><span style="font-size: 12.5px; font-weight: 400; color: #34465A">The repo holds package names and hashes, not the packages.</span></span></div>
+<div style="position: absolute; left: 1068px; top: 252px; width: 300px; height: 200px; box-sizing: border-box; padding: 10px; display: flex; align-items: center; justify-content: center; text-align: center; background: #D3EEE9; border: 1.5px solid #0F766E; border-radius: 10px; color: #14202B; line-height: 1.3"><span><b style="font-size: 15px; font-weight: 600">Locked-down network</b><br><span style="font-size: 12.5px; font-weight: 400; color: #34465A">Offline or sinkholed. No path to real attacker hosts.</span></span></div>
+<div style="position: absolute; left: 96px; top: 592px; width: 616px; height: 150px; box-sizing: border-box; padding: 10px; display: flex; align-items: center; justify-content: center; text-align: center; background: #FDECEA; border: 1.5px solid #B42318; border-radius: 10px; color: #14202B; line-height: 1.3"><span><b style="font-size: 15px; font-weight: 600">Tuning on the test set</b><br><span style="font-size: 12.5px; font-weight: 400; color: #34465A">Split the releases. Tune the weights on one part and report numbers only on the held-out part.</span></span></div>
+<div style="position: absolute; left: 736px; top: 592px; width: 608px; height: 150px; box-sizing: border-box; padding: 10px; display: flex; align-items: center; justify-content: center; text-align: center; background: #FDECEA; border: 1.5px solid #B42318; border-radius: 10px; color: #14202B; line-height: 1.3"><span><b style="font-size: 15px; font-weight: 600">Typosquats have no baseline</b><br><span style="font-size: 12.5px; font-weight: 400; color: #34465A">Most public malware samples are brand-new packages with no earlier version, so there is nothing to diff. Use compromised releases, or inject known behavior into real versions and label those synthetic.</span></span></div>
+<div style="position: absolute; left: 96px; top: 772px; width: 616px; height: 130px; box-sizing: border-box; padding: 10px; display: flex; align-items: center; justify-content: center; text-align: center; background: #FDF1D6; border: 1.5px solid #A15C07; border-radius: 10px; color: #14202B; line-height: 1.3"><span><b style="font-size: 15px; font-weight: 600">Hindsight lead time</b><br><span style="font-size: 12.5px; font-weight: 400; color: #34465A">Say would have flagged, not did flag. Compare with when the release was publicly reported.</span></span></div>
+<div style="position: absolute; left: 736px; top: 772px; width: 608px; height: 130px; box-sizing: border-box; padding: 10px; display: flex; align-items: center; justify-content: center; text-align: center; background: #FDF1D6; border: 1.5px solid #A15C07; border-radius: 10px; color: #14202B; line-height: 1.3"><span><b style="font-size: 15px; font-weight: 600">Cherry-picked benign set</b><br><span style="font-size: 12.5px; font-weight: 400; color: #34465A">Choose the benign packages before looking at results, and include noisy ones that legitimately download binaries or compile code.</span></span></div>
+<div style="position: absolute; left: 64px; top: 64px; font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -0.01em">Safe handling, and ways to fool yourself</div>
+<div style="position: absolute; left: 64px; top: 104px; width: 1100px; font-size: 15px; line-height: 22px; color: #34465A">Real malware needs a locked-down place to run. Real results need a test you cannot quietly game.</div>
+<div style="position: absolute; left: 64px; top: 142px; display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 13px; line-height: 18px; color: #14202B"><span style="display: inline-flex; align-items: center; gap: 7px"><span style="display: inline-block; width: 14px; height: 14px; box-sizing: border-box; border-radius: 4px; background: #D3EEE9; border: 1.5px solid #0F766E"></span>Safety control</span><span style="display: inline-flex; align-items: center; gap: 7px"><span style="display: inline-block; width: 14px; height: 14px; box-sizing: border-box; border-radius: 4px; background: #FDECEA; border: 1.5px solid #B42318"></span>Result-breaking mistake</span><span style="display: inline-flex; align-items: center; gap: 7px"><span style="display: inline-block; width: 14px; height: 14px; box-sizing: border-box; border-radius: 4px; background: #FDF1D6; border: 1.5px solid #A15C07"></span>Wording mistake</span></div>
+<div style="position: absolute; left: 88px; top: 204px; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; line-height: 16px; letter-spacing: 0.08em; font-weight: 500; color: #34465A">SAFE HANDLING OF REAL SAMPLES</div>
+<div style="position: absolute; left: 88px; top: 544px; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; line-height: 16px; letter-spacing: 0.08em; font-weight: 500; color: #34465A">WAYS TO FOOL YOURSELF</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":980}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

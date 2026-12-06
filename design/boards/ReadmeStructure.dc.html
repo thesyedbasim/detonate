@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>README Structure</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position: relative; width: 1440px; height: 960px; background: #F5F7F9; color: #14202B; font-family: 'IBM Plex Sans', system-ui, sans-serif; overflow: hidden">
+<div style="position: absolute; left: 64px; top: 188px; width: 1312px; height: 740px; box-sizing: border-box; background: #E9EDF2; border: 1px solid #C3CCD6; border-radius: 14px"></div>
+<div style="position: absolute; left: 96px; top: 244px; width: 620px; height: 92px; box-sizing: border-box; padding: 10px; display: flex; align-items: center; justify-content: center; text-align: center; background: #FFFFFF; border: 1.5px solid #7B8A99; border-radius: 10px; color: #14202B; line-height: 1.3"><span><b style="font-size: 15px; font-weight: 600">1 · Pitch and threat model</b><br><span style="font-size: 12.5px; font-weight: 400; color: #34465A">Two sentences on what it does and which attack it targets. Say what is out of scope.</span></span></div>
+<div style="position: absolute; left: 744px; top: 244px; width: 596px; height: 92px; box-sizing: border-box; padding: 10px; display: flex; align-items: center; justify-content: center; text-align: center; background: #E1F3E7; border: 1.5px solid #1F7A3D; border-radius: 10px; color: #14202B; line-height: 1.3"><span><b style="font-size: 15px; font-weight: 600">Why it is there</b><br><span style="font-size: 12.5px; font-weight: 400; color: #34465A">The reader knows what it is and that you scoped it deliberately.</span></span></div>
+<div style="position: absolute; left: 96px; top: 356px; width: 620px; height: 92px; box-sizing: border-box; padding: 10px; display: flex; align-items: center; justify-content: center; text-align: center; background: #FFFFFF; border: 1.5px solid #7B8A99; border-radius: 10px; color: #14202B; line-height: 1.3"><span><b style="font-size: 15px; font-weight: 600">2 · Demo</b><br><span style="font-size: 12.5px; font-weight: 400; color: #34465A">A short terminal recording and one sample report.</span></span></div>
+<div style="position: absolute; left: 744px; top: 356px; width: 596px; height: 92px; box-sizing: border-box; padding: 10px; display: flex; align-items: center; justify-content: center; text-align: center; background: #E1F3E7; border: 1.5px solid #1F7A3D; border-radius: 10px; color: #14202B; line-height: 1.3"><span><b style="font-size: 15px; font-weight: 600">Why it is there</b><br><span style="font-size: 12.5px; font-weight: 400; color: #34465A">Seeing a Flag with reasons beats reading about it.</span></span></div>
+<div style="position: absolute; left: 96px; top: 468px; width: 620px; height: 92px; box-sizing: border-box; padding: 10px; display: flex; align-items: center; justify-content: center; text-align: center; background: #FFFFFF; border: 1.5px solid #7B8A99; border-radius: 10px; color: #14202B; line-height: 1.3"><span><b style="font-size: 15px; font-weight: 600">3 · How it works</b><br><span style="font-size: 12.5px; font-weight: 400; color: #34465A">One diagram: sandbox, profile, diff, score.</span></span></div>
+<div style="position: absolute; left: 744px; top: 468px; width: 596px; height: 92px; box-sizing: border-box; padding: 10px; display: flex; align-items: center; justify-content: center; text-align: center; background: #E1F3E7; border: 1.5px solid #1F7A3D; border-radius: 10px; color: #14202B; line-height: 1.3"><span><b style="font-size: 15px; font-weight: 600">Why it is there</b><br><span style="font-size: 12.5px; font-weight: 400; color: #34465A">Shows you can explain the system in one picture.</span></span></div>
+<div style="position: absolute; left: 96px; top: 580px; width: 620px; height: 92px; box-sizing: border-box; padding: 10px; display: flex; align-items: center; justify-content: center; text-align: center; background: #FFFFFF; border: 1.5px solid #7B8A99; border-radius: 10px; color: #14202B; line-height: 1.3"><span><b style="font-size: 15px; font-weight: 600">4 · Results</b><br><span style="font-size: 12.5px; font-weight: 400; color: #34465A">Recall as counts, false positives per 1,000, the missed list.</span></span></div>
+<div style="position: absolute; left: 744px; top: 580px; width: 596px; height: 92px; box-sizing: border-box; padding: 10px; display: flex; align-items: center; justify-content: center; text-align: center; background: #E1F3E7; border: 1.5px solid #1F7A3D; border-radius: 10px; color: #14202B; line-height: 1.3"><span><b style="font-size: 15px; font-weight: 600">Why it is there</b><br><span style="font-size: 12.5px; font-weight: 400; color: #34465A">The proof. Honest numbers are the strongest signal.</span></span></div>
+<div style="position: absolute; left: 96px; top: 692px; width: 620px; height: 92px; box-sizing: border-box; padding: 10px; display: flex; align-items: center; justify-content: center; text-align: center; background: #FFFFFF; border: 1.5px solid #7B8A99; border-radius: 10px; color: #14202B; line-height: 1.3"><span><b style="font-size: 15px; font-weight: 600">5 · Limitations</b><br><span style="font-size: 12.5px; font-weight: 400; color: #34465A">Sleep evasion, gated payloads, small sample, synthetic cases.</span></span></div>
+<div style="position: absolute; left: 744px; top: 692px; width: 596px; height: 92px; box-sizing: border-box; padding: 10px; display: flex; align-items: center; justify-content: center; text-align: center; background: #E1F3E7; border: 1.5px solid #1F7A3D; border-radius: 10px; color: #14202B; line-height: 1.3"><span><b style="font-size: 15px; font-weight: 600">Why it is there</b><br><span style="font-size: 12.5px; font-weight: 400; color: #34465A">Naming your own weaknesses builds trust.</span></span></div>
+<div style="position: absolute; left: 96px; top: 804px; width: 620px; height: 92px; box-sizing: border-box; padding: 10px; display: flex; align-items: center; justify-content: center; text-align: center; background: #FFFFFF; border: 1.5px solid #7B8A99; border-radius: 10px; color: #14202B; line-height: 1.3"><span><b style="font-size: 15px; font-weight: 600">6 · Reproduce</b><br><span style="font-size: 12.5px; font-weight: 400; color: #34465A">Commands to run fixtures and rebuild the results.</span></span></div>
+<div style="position: absolute; left: 744px; top: 804px; width: 596px; height: 92px; box-sizing: border-box; padding: 10px; display: flex; align-items: center; justify-content: center; text-align: center; background: #E1F3E7; border: 1.5px solid #1F7A3D; border-radius: 10px; color: #14202B; line-height: 1.3"><span><b style="font-size: 15px; font-weight: 600">Why it is there</b><br><span style="font-size: 12.5px; font-weight: 400; color: #34465A">A claim anyone can rerun is worth far more.</span></span></div>
+<div style="position: absolute; left: 64px; top: 64px; font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -0.01em">The README, top to bottom</div>
+<div style="position: absolute; left: 64px; top: 104px; width: 1100px; font-size: 15px; line-height: 22px; color: #34465A">A reader decides in about ten seconds. Put the idea, the proof and the honesty where they see them first.</div>
+<div style="position: absolute; left: 64px; top: 142px; display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 13px; line-height: 18px; color: #14202B"><span style="display: inline-flex; align-items: center; gap: 7px"><span style="display: inline-block; width: 14px; height: 14px; box-sizing: border-box; border-radius: 4px; background: #FFFFFF; border: 1.5px solid #7B8A99"></span>README section</span><span style="display: inline-flex; align-items: center; gap: 7px"><span style="display: inline-block; width: 14px; height: 14px; box-sizing: border-box; border-radius: 4px; background: #E1F3E7; border: 1.5px solid #1F7A3D"></span>Why it is there</span></div>
+<div style="position: absolute; left: 88px; top: 204px; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; line-height: 16px; letter-spacing: 0.08em; font-weight: 500; color: #34465A">SIX SECTIONS, IN THIS ORDER</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

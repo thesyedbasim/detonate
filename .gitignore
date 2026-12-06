@@ -1,0 +1,19 @@
+# Build output
+/bin/
+/dist/
+*.test
+*.out
+
+# Sandbox output and samples: never commit real packages or raw run data
+/runs/
+/samples/
+*.tgz
+*.whl
+
+# Local secrets and cloud credentials
+.env
+*.pem
+*-key.json
+
+# macOS
+.DS_Store
