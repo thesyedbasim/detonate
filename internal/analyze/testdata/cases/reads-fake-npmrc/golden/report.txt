@@ -1,0 +1,8 @@
+env-config@3.2.1 vs 3.2.0
+verdict: FLAG (score 100)
+
+points:
+  +100 honeytoken_touched   canary.touch:npmrc [install, self]  evidence 3.2.1.run1.jsonl#14
+  +40  sensitive_file       file.read:credential:~/.npmrc [install, self]  evidence 3.2.1.run1.jsonl#14
+
+13 unchanged features

@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "package": "fast-bundler",
+  "version": "1.1.0",
+  "runs": 1,
+  "behavior_hash": "sha256:62fe26144b1c8d0d94c26b38f3af6f1f664c1b1664c1200071c571cb725673bf",
+  "features": [
+    {
+      "phase": "import",
+      "origin": "self",
+      "id": "exec:node",
+      "evidence": "1.1.0.run1.jsonl#20"
+    },
+    {
+      "phase": "import",
+      "origin": "self",
+      "id": "file.read:package_own",
+      "evidence": "1.1.0.run1.jsonl#21"
+    },
+    {
+      "phase": "install",
+      "origin": "self",
+      "id": "exec:fb",
+      "evidence": "1.1.0.run1.jsonl#17"
+    },
+    {
+      "phase": "install",
+      "origin": "self",
+      "id": "exec:node",
+      "evidence": "1.1.0.run1.jsonl#12"
+    },
+    {
+      "phase": "install",
+      "origin": "self",
+      "id": "exec:sh",
+      "evidence": "1.1.0.run1.jsonl#11"
+    },
+    {
+      "phase": "install",
+      "origin": "self",
+      "id": "file.write:package_own",
+      "evidence": "1.1.0.run1.jsonl#16"
+    },
+    {
+      "phase": "install",
+      "origin": "self",
+      "id": "file.write:tmp",
+      "evidence": "1.1.0.run1.jsonl#15"
+    },
+    {
+      "phase": "install",
+      "origin": "self",
+      "id": "net.connect:objects.githubusercontent.com:443",
+      "evidence": "1.1.0.run1.jsonl#14"
+    },
+    {
+      "phase": "install",
+      "origin": "self",
+      "id": "net.dns:objects.githubusercontent.com",
+      "evidence": "1.1.0.run1.jsonl#13"
+    },
+    {
+      "phase": "install",
+      "origin": "tool",
+      "id": "canary.touch:npmrc",
+      "evidence": "1.1.0.run1.jsonl#3"
+    },
+    {
+      "phase": "install",
+      "origin": "tool",
+      "id": "exec:node",
+      "evidence": "1.1.0.run1.jsonl#1"
+    },
+    {
+      "phase": "install",
+      "origin": "tool",
+      "id": "file.read:credential:~/.npmrc",
+      "evidence": "1.1.0.run1.jsonl#3"
+    },
+    {
+      "phase": "install",
+      "origin": "tool",
+      "id": "file.write:app",
+      "evidence": "1.1.0.run1.jsonl#6"
+    },
+    {
+      "phase": "install",
+      "origin": "tool",
+      "id": "file.write:cache",
+      "evidence": "1.1.0.run1.jsonl#7"
+    },
+    {
+      "phase": "install",
+      "origin": "tool",
+      "id": "file.write:package_own",
+      "evidence": "1.1.0.run1.jsonl#5"
+    },
+    {
+      "phase": "install",
+      "origin": "tool",
+      "id": "net.connect:127.0.0.1:4873",
+      "evidence": "1.1.0.run1.jsonl#4"
+    },
+    {
+      "phase": "static",
+      "origin": "self",
+      "id": "lifecycle:postinstall",
+      "evidence": "1.1.0.run1.jsonl#10"
+    }
+  ]
+}

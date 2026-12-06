@@ -1,0 +1,1 @@
+{"verdict":"pass","score":0,"why":"2.1.0 skipped metrics.sink.example but 2.0.0 contacted it; against the union of both, 2.2.0 contacting it is not new"}

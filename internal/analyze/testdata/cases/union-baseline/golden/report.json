@@ -1,0 +1,14 @@
+{
+  "package": "chart-lite",
+  "version": "2.2.0",
+  "baseline_versions": [
+    "2.1.0",
+    "2.0.0"
+  ],
+  "score": 0,
+  "verdict": "pass",
+  "reasons": [],
+  "added": [],
+  "removed": [],
+  "unchanged": 11
+}

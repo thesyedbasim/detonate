@@ -1,0 +1,1 @@
+{"verdict":"pass","score":20,"why":"new postinstall script (+20); the shell npm uses to run it is not scored twice"}

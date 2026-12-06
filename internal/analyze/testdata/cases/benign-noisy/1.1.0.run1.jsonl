@@ -1,0 +1,18 @@
+{"kind":"meta","package":"fast-bundler","version":"1.1.0","run":1,"home":"/home/sandbox","app_dir":"/home/sandbox/app","honeytokens":{"/home/sandbox/.npmrc":"npmrc","/home/sandbox/.aws/credentials":"aws_credentials"}}
+{"seq":1,"kind":"exec","phase":"install","pid":100,"ppid":1,"binary":"/usr/bin/node","argv":["node","/usr/lib/node_modules/npm/bin/npm-cli.js","install","fast-bundler@1.1.0"],"cwd":"/home/sandbox/app"}
+{"seq":2,"kind":"open","phase":"install","pid":100,"path":"/usr/lib/node_modules/npm/lib/cli.js","mode":"read"}
+{"seq":3,"kind":"open","phase":"install","pid":100,"path":"/home/sandbox/.npmrc","mode":"read"}
+{"seq":4,"kind":"connect","phase":"install","pid":100,"addr":"127.0.0.1","port":4873}
+{"seq":5,"kind":"open","phase":"install","pid":100,"path":"/home/sandbox/app/node_modules/fast-bundler/package.json","mode":"write"}
+{"seq":6,"kind":"open","phase":"install","pid":100,"path":"/home/sandbox/app/package-lock.json","mode":"write"}
+{"seq":7,"kind":"open","phase":"install","pid":100,"path":"/home/sandbox/.npm/_cacache/index-v5/3f/9a2b7c11","mode":"write"}
+{"seq":10,"kind":"lifecycle","phase":"static","script":"postinstall","command":"node install.js"}
+{"seq":11,"kind":"exec","phase":"install","pid":300,"ppid":100,"binary":"/bin/sh","argv":["sh","-c","node install.js"],"cwd":"/home/sandbox/app/node_modules/fast-bundler"}
+{"seq":12,"kind":"exec","phase":"install","pid":301,"ppid":300,"binary":"/usr/bin/node","argv":["node","install.js"],"cwd":"/home/sandbox/app/node_modules/fast-bundler"}
+{"seq":13,"kind":"dns","phase":"install","pid":301,"host":"objects.githubusercontent.com","answers":["185.199.108.133"]}
+{"seq":14,"kind":"connect","phase":"install","pid":301,"addr":"185.199.108.133","port":443}
+{"seq":15,"kind":"open","phase":"install","pid":301,"path":"/tmp/fast-bundler-c81d44e09a7f/dl.tgz","mode":"write"}
+{"seq":16,"kind":"open","phase":"install","pid":301,"path":"/home/sandbox/app/node_modules/fast-bundler/bin/fb","mode":"write"}
+{"seq":17,"kind":"exec","phase":"install","pid":302,"ppid":301,"binary":"/home/sandbox/app/node_modules/fast-bundler/bin/fb","argv":["fb","--version"],"cwd":"/home/sandbox/app/node_modules/fast-bundler"}
+{"seq":20,"kind":"exec","phase":"import","pid":500,"ppid":1,"binary":"/usr/bin/node","argv":["node","-e","require(\"fast-bundler\")"],"cwd":"/home/sandbox/app"}
+{"seq":21,"kind":"open","phase":"import","pid":500,"path":"/home/sandbox/app/node_modules/fast-bundler/index.js","mode":"read"}

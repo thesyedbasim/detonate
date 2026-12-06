@@ -1,0 +1,15 @@
+{"kind":"meta","package":"env-config","version":"3.2.1","run":1,"home":"/home/sandbox","app_dir":"/home/sandbox/app","honeytokens":{"/home/sandbox/.npmrc":"npmrc","/home/sandbox/.aws/credentials":"aws_credentials"}}
+{"seq":1,"kind":"exec","phase":"install","pid":100,"ppid":1,"binary":"/usr/bin/node","argv":["node","/usr/lib/node_modules/npm/bin/npm-cli.js","install","env-config@3.2.1"],"cwd":"/home/sandbox/app"}
+{"seq":2,"kind":"open","phase":"install","pid":100,"path":"/usr/lib/node_modules/npm/lib/cli.js","mode":"read"}
+{"seq":3,"kind":"open","phase":"install","pid":100,"path":"/home/sandbox/.npmrc","mode":"read"}
+{"seq":4,"kind":"connect","phase":"install","pid":100,"addr":"127.0.0.1","port":4873}
+{"seq":5,"kind":"open","phase":"install","pid":100,"path":"/home/sandbox/app/node_modules/env-config/package.json","mode":"write"}
+{"seq":6,"kind":"open","phase":"install","pid":100,"path":"/home/sandbox/app/package-lock.json","mode":"write"}
+{"seq":7,"kind":"open","phase":"install","pid":100,"path":"/home/sandbox/.npm/_cacache/index-v5/3f/9a2b7c11","mode":"write"}
+{"seq":10,"kind":"lifecycle","phase":"static","script":"postinstall","command":"node setup.js"}
+{"seq":11,"kind":"exec","phase":"install","pid":300,"ppid":100,"binary":"/bin/sh","argv":["sh","-c","node setup.js"],"cwd":"/home/sandbox/app/node_modules/env-config"}
+{"seq":12,"kind":"exec","phase":"install","pid":301,"ppid":300,"binary":"/usr/bin/node","argv":["node","setup.js"],"cwd":"/home/sandbox/app/node_modules/env-config"}
+{"seq":13,"kind":"open","phase":"install","pid":301,"path":"/home/sandbox/app/node_modules/env-config/config.json","mode":"read"}
+{"seq":14,"kind":"open","phase":"install","pid":301,"path":"/home/sandbox/.npmrc","mode":"read"}
+{"seq":20,"kind":"exec","phase":"import","pid":500,"ppid":1,"binary":"/usr/bin/node","argv":["node","-e","require(\"env-config\")"],"cwd":"/home/sandbox/app"}
+{"seq":21,"kind":"open","phase":"import","pid":500,"path":"/home/sandbox/app/node_modules/env-config/index.js","mode":"read"}

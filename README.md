@@ -250,6 +250,19 @@ Size is a rough guess (S small, M medium, L large), not a schedule.
 - Set a cloud **budget alert before creating any cloud VM**.
 - Smoke test: a trivial Go program builds and runs inside the VM.
 
+### M1 notes (decisions made while building, 2026-12-06)
+Code: `internal/event` (raw log format), `internal/normalize`, `internal/profile`, `internal/diff`, `internal/score`, `internal/analyze` (wiring, report, golden tests), `cmd/detonate` (CLI). These refine sections 6 and 7:
+- **Raw event log:** JSON Lines, line 1 a `meta` record (package, version, run, home, app dir, honeytoken paths), then `exec`, `open`, `dns`, `connect`, `lifecycle`, `canary_leak` events. Parsed strictly (unknown fields fail). M2 and M5 translate their observers into this format.
+- **Feature identity is phase + origin + id.** Origin must be part of it: npm itself reads `~/.npmrc`, and that must not hide the package reading it.
+- **Origin:** a process started inside `node_modules/<name>` belongs to that package (`self` or `dep:<name>`); children inherit; anything else in the install phase is `tool` (npm, never scored); in the import phase it is `self`. Limitation: during import, behavior of dependencies loaded by `require` is attributed to `self`.
+- **Noise:** system-library reads are dropped; activity inside the package's own folder, `node_modules`, the app dir, tmp and caches collapses to the category (`file.write:tmp`). System writes are kept but carry no points yet.
+- **Processes:** the feature is the binary name only (`exec:curl`). Not yet distinguished: `node -e <code>` versus `node script.js`.
+- **Script runners** (`sh`, `bash`, `node`, `npm`, ...) score 0: they are how any lifecycle script runs and the lifecycle rule already counted it. What the script then does is scored.
+- **One point per new host**, whether seen as DNS, connect or both; a new port on a known host is not new.
+- **Honeytokens:** `canary.touch` jumps to 100 when added; `canary.leak` is absolute (flags even if the baseline leaked too, or the leak is flaky).
+- **Lifecycle features are the script name**, so a changed script command is not itself a feature; its behavior is.
+- **Removed** is reported against the most recent baseline only; **added** is against the union of all baselines (stable and flaky).
+
 ## 13. Interview cheat sheet
 
 - **Why differential?** Each package is its own baseline, so legitimately scary install behavior does not trigger alerts.
@@ -307,7 +320,9 @@ Detonate/
   PROGRESS.md            progress tracker (status, checklist, session log)
   CLAUDE.md              instructions loaded by Claude sessions
   go.mod                 Go module
+  cmd/detonate/          CLI: build profiles from logs, compare versions
   cmd/smoke/             M0 smoke program
+  internal/              event, normalize, profile, diff, score, analyze (M1 pure core)
   vm/                    Lima VM config, create and isolation-check scripts
   .github/workflows/     CI
   design/

@@ -1,0 +1,11 @@
+http-helpers@0.9.1 vs 0.9.0
+verdict: FLAG (score 100)
+
+points:
+  +100 honeytoken_leaked    canary.leak:github_token [import, unknown]  evidence 0.9.1.run1.jsonl#24
+  +25  new_host             net.dns:sink.example [import, self]  evidence 0.9.1.run1.jsonl#22
+
+new but not scored:
+  net.connect:sink.example:443 [import, self]: sink.example already contacted or already scored
+
+9 unchanged features

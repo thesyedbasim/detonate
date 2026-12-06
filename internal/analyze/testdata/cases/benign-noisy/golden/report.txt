@@ -1,0 +1,4 @@
+fast-bundler@1.1.0 vs 1.0.0
+verdict: PASS (score 0)
+
+17 unchanged features

@@ -1,0 +1,12 @@
+{"kind":"meta","package":"retry-fetch","version":"1.0.0","run":1,"home":"/home/sandbox","app_dir":"/home/sandbox/app","honeytokens":{"/home/sandbox/.npmrc":"npmrc","/home/sandbox/.aws/credentials":"aws_credentials"}}
+{"seq":1,"kind":"exec","phase":"install","pid":100,"ppid":1,"binary":"/usr/bin/node","argv":["node","/usr/lib/node_modules/npm/bin/npm-cli.js","install","retry-fetch@1.0.0"],"cwd":"/home/sandbox/app"}
+{"seq":2,"kind":"open","phase":"install","pid":100,"path":"/usr/lib/node_modules/npm/lib/cli.js","mode":"read"}
+{"seq":3,"kind":"open","phase":"install","pid":100,"path":"/home/sandbox/.npmrc","mode":"read"}
+{"seq":4,"kind":"connect","phase":"install","pid":100,"addr":"127.0.0.1","port":4873}
+{"seq":5,"kind":"open","phase":"install","pid":100,"path":"/home/sandbox/app/node_modules/retry-fetch/package.json","mode":"write"}
+{"seq":6,"kind":"open","phase":"install","pid":100,"path":"/home/sandbox/app/package-lock.json","mode":"write"}
+{"seq":7,"kind":"open","phase":"install","pid":100,"path":"/home/sandbox/.npm/_cacache/index-v5/3f/9a2b7c11","mode":"write"}
+{"seq":20,"kind":"exec","phase":"import","pid":500,"ppid":1,"binary":"/usr/bin/node","argv":["node","-e","require(\"retry-fetch\")"],"cwd":"/home/sandbox/app"}
+{"seq":21,"kind":"open","phase":"import","pid":500,"path":"/home/sandbox/app/node_modules/retry-fetch/index.js","mode":"read"}
+{"seq":22,"kind":"dns","phase":"import","pid":500,"host":"api.sink.example","answers":["10.99.0.70"]}
+{"seq":23,"kind":"connect","phase":"import","pid":500,"addr":"10.99.0.70","port":443}

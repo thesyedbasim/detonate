@@ -1,0 +1,13 @@
+{
+  "package": "fast-bundler",
+  "version": "1.1.0",
+  "baseline_versions": [
+    "1.0.0"
+  ],
+  "score": 0,
+  "verdict": "pass",
+  "reasons": [],
+  "added": [],
+  "removed": [],
+  "unchanged": 17
+}

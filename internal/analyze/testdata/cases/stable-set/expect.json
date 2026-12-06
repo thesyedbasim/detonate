@@ -1,0 +1,1 @@
+{"verdict":"pass","score":0,"why":"fallback.sink.example appears in only 1 of 3 runs, so it is flaky and ignored"}

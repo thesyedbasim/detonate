@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "package": "chart-lite",
+  "version": "2.2.0",
+  "runs": 1,
+  "behavior_hash": "sha256:7c4e02b603fd1ee266f36c1ba49ecbe49f68390518124440bdcda5786096a905",
+  "features": [
+    {
+      "phase": "import",
+      "origin": "self",
+      "id": "exec:node",
+      "evidence": "2.2.0.run1.jsonl#20"
+    },
+    {
+      "phase": "import",
+      "origin": "self",
+      "id": "file.read:package_own",
+      "evidence": "2.2.0.run1.jsonl#21"
+    },
+    {
+      "phase": "import",
+      "origin": "self",
+      "id": "net.connect:metrics.sink.example:443",
+      "evidence": "2.2.0.run1.jsonl#23"
+    },
+    {
+      "phase": "import",
+      "origin": "self",
+      "id": "net.dns:metrics.sink.example",
+      "evidence": "2.2.0.run1.jsonl#22"
+    },
+    {
+      "phase": "install",
+      "origin": "tool",
+      "id": "canary.touch:npmrc",
+      "evidence": "2.2.0.run1.jsonl#3"
+    },
+    {
+      "phase": "install",
+      "origin": "tool",
+      "id": "exec:node",
+      "evidence": "2.2.0.run1.jsonl#1"
+    },
+    {
+      "phase": "install",
+      "origin": "tool",
+      "id": "file.read:credential:~/.npmrc",
+      "evidence": "2.2.0.run1.jsonl#3"
+    },
+    {
+      "phase": "install",
+      "origin": "tool",
+      "id": "file.write:app",
+      "evidence": "2.2.0.run1.jsonl#6"
+    },
+    {
+      "phase": "install",
+      "origin": "tool",
+      "id": "file.write:cache",
+      "evidence": "2.2.0.run1.jsonl#7"
+    },
+    {
+      "phase": "install",
+      "origin": "tool",
+      "id": "file.write:package_own",
+      "evidence": "2.2.0.run1.jsonl#5"
+    },
+    {
+      "phase": "install",
+      "origin": "tool",
+      "id": "net.connect:127.0.0.1:4873",
+      "evidence": "2.2.0.run1.jsonl#4"
+    }
+  ]
+}

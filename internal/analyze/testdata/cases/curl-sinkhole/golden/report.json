@@ -1,0 +1,67 @@
+{
+  "package": "color-utils",
+  "version": "1.0.1",
+  "baseline_versions": [
+    "1.0.0"
+  ],
+  "score": 40,
+  "verdict": "review",
+  "reasons": [
+    {
+      "rule": "new_host",
+      "points": 25,
+      "feature": {
+        "phase": "install",
+        "origin": "self",
+        "id": "net.dns:telemetry.sink.example",
+        "evidence": "1.0.1.run1.jsonl#13"
+      },
+      "note": "telemetry.sink.example"
+    },
+    {
+      "rule": "new_process",
+      "points": 15,
+      "feature": {
+        "phase": "install",
+        "origin": "self",
+        "id": "exec:curl",
+        "evidence": "1.0.1.run1.jsonl#12"
+      }
+    }
+  ],
+  "noted": [
+    {
+      "rule": "known_host",
+      "points": 0,
+      "feature": {
+        "phase": "install",
+        "origin": "self",
+        "id": "net.connect:telemetry.sink.example:80",
+        "evidence": "1.0.1.run1.jsonl#14"
+      },
+      "note": "telemetry.sink.example already contacted or already scored"
+    }
+  ],
+  "added": [
+    {
+      "phase": "install",
+      "origin": "self",
+      "id": "exec:curl",
+      "evidence": "1.0.1.run1.jsonl#12"
+    },
+    {
+      "phase": "install",
+      "origin": "self",
+      "id": "net.connect:telemetry.sink.example:80",
+      "evidence": "1.0.1.run1.jsonl#14"
+    },
+    {
+      "phase": "install",
+      "origin": "self",
+      "id": "net.dns:telemetry.sink.example",
+      "evidence": "1.0.1.run1.jsonl#13"
+    }
+  ],
+  "removed": [],
+  "unchanged": 11
+}

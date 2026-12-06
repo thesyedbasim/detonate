@@ -1,0 +1,68 @@
+{
+  "package": "http-helpers",
+  "version": "0.9.1",
+  "baseline_versions": [
+    "0.9.0"
+  ],
+  "score": 100,
+  "verdict": "flag",
+  "reasons": [
+    {
+      "rule": "honeytoken_leaked",
+      "points": 100,
+      "feature": {
+        "phase": "import",
+        "origin": "unknown",
+        "id": "canary.leak:github_token",
+        "evidence": "0.9.1.run1.jsonl#24"
+      },
+      "note": "a planted fake token was sent out of the sandbox"
+    },
+    {
+      "rule": "new_host",
+      "points": 25,
+      "feature": {
+        "phase": "import",
+        "origin": "self",
+        "id": "net.dns:sink.example",
+        "evidence": "0.9.1.run1.jsonl#22"
+      },
+      "note": "sink.example"
+    }
+  ],
+  "noted": [
+    {
+      "rule": "known_host",
+      "points": 0,
+      "feature": {
+        "phase": "import",
+        "origin": "self",
+        "id": "net.connect:sink.example:443",
+        "evidence": "0.9.1.run1.jsonl#23"
+      },
+      "note": "sink.example already contacted or already scored"
+    }
+  ],
+  "added": [
+    {
+      "phase": "import",
+      "origin": "self",
+      "id": "net.connect:sink.example:443",
+      "evidence": "0.9.1.run1.jsonl#23"
+    },
+    {
+      "phase": "import",
+      "origin": "self",
+      "id": "net.dns:sink.example",
+      "evidence": "0.9.1.run1.jsonl#22"
+    },
+    {
+      "phase": "import",
+      "origin": "unknown",
+      "id": "canary.leak:github_token",
+      "evidence": "0.9.1.run1.jsonl#24"
+    }
+  ],
+  "removed": [],
+  "unchanged": 9
+}

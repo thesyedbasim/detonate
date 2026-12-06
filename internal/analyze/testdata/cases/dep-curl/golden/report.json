@@ -1,0 +1,101 @@
+{
+  "package": "web-kit",
+  "version": "2.1.0",
+  "baseline_versions": [
+    "2.0.0"
+  ],
+  "score": 40,
+  "verdict": "review",
+  "reasons": [
+    {
+      "rule": "new_host",
+      "points": 25,
+      "feature": {
+        "phase": "install",
+        "origin": "dep:tiny-telemetry",
+        "id": "net.dns:collect.sink.example",
+        "evidence": "2.1.0.run1.jsonl#13"
+      },
+      "note": "collect.sink.example"
+    },
+    {
+      "rule": "new_process",
+      "points": 15,
+      "feature": {
+        "phase": "install",
+        "origin": "dep:tiny-telemetry",
+        "id": "exec:curl",
+        "evidence": "2.1.0.run1.jsonl#12"
+      }
+    }
+  ],
+  "noted": [
+    {
+      "rule": "script_runner",
+      "points": 0,
+      "feature": {
+        "phase": "install",
+        "origin": "dep:tiny-telemetry",
+        "id": "exec:sh",
+        "evidence": "2.1.0.run1.jsonl#11"
+      },
+      "note": "how npm runs lifecycle scripts; the script's own actions are scored"
+    },
+    {
+      "rule": "known_host",
+      "points": 0,
+      "feature": {
+        "phase": "install",
+        "origin": "dep:tiny-telemetry",
+        "id": "net.connect:collect.sink.example:443",
+        "evidence": "2.1.0.run1.jsonl#14"
+      },
+      "note": "collect.sink.example already contacted or already scored"
+    },
+    {
+      "rule": "tool_origin",
+      "points": 0,
+      "feature": {
+        "phase": "install",
+        "origin": "tool",
+        "id": "file.write:deps",
+        "evidence": "2.1.0.run1.jsonl#10"
+      },
+      "note": "done by npm itself, not the package"
+    }
+  ],
+  "added": [
+    {
+      "phase": "install",
+      "origin": "dep:tiny-telemetry",
+      "id": "exec:curl",
+      "evidence": "2.1.0.run1.jsonl#12"
+    },
+    {
+      "phase": "install",
+      "origin": "dep:tiny-telemetry",
+      "id": "exec:sh",
+      "evidence": "2.1.0.run1.jsonl#11"
+    },
+    {
+      "phase": "install",
+      "origin": "dep:tiny-telemetry",
+      "id": "net.connect:collect.sink.example:443",
+      "evidence": "2.1.0.run1.jsonl#14"
+    },
+    {
+      "phase": "install",
+      "origin": "dep:tiny-telemetry",
+      "id": "net.dns:collect.sink.example",
+      "evidence": "2.1.0.run1.jsonl#13"
+    },
+    {
+      "phase": "install",
+      "origin": "tool",
+      "id": "file.write:deps",
+      "evidence": "2.1.0.run1.jsonl#10"
+    }
+  ],
+  "removed": [],
+  "unchanged": 9
+}

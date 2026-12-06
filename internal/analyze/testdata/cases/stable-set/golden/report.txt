@@ -1,0 +1,8 @@
+retry-fetch@1.1.0 vs 1.0.0
+verdict: PASS (score 0)
+
+flaky, ignored (not seen in every run):
+  net.connect:fallback.sink.example:443 [import, self]
+  net.dns:fallback.sink.example [import, self]
+
+11 unchanged features

@@ -1,0 +1,50 @@
+{
+  "package": "hello-kit",
+  "version": "1.1.0",
+  "baseline_versions": [
+    "1.0.0"
+  ],
+  "score": 20,
+  "verdict": "pass",
+  "reasons": [
+    {
+      "rule": "new_lifecycle_script",
+      "points": 20,
+      "feature": {
+        "phase": "static",
+        "origin": "self",
+        "id": "lifecycle:postinstall",
+        "evidence": "1.1.0.run1.jsonl#10"
+      }
+    }
+  ],
+  "noted": [
+    {
+      "rule": "script_runner",
+      "points": 0,
+      "feature": {
+        "phase": "install",
+        "origin": "self",
+        "id": "exec:sh",
+        "evidence": "1.1.0.run1.jsonl#11"
+      },
+      "note": "how npm runs lifecycle scripts; the script's own actions are scored"
+    }
+  ],
+  "added": [
+    {
+      "phase": "install",
+      "origin": "self",
+      "id": "exec:sh",
+      "evidence": "1.1.0.run1.jsonl#11"
+    },
+    {
+      "phase": "static",
+      "origin": "self",
+      "id": "lifecycle:postinstall",
+      "evidence": "1.1.0.run1.jsonl#10"
+    }
+  ],
+  "removed": [],
+  "unchanged": 9
+}

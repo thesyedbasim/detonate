@@ -1,0 +1,1 @@
+{"verdict":"review","score":40,"why":"a NEW dependency (tiny-telemetry) runs curl to a new host at install: +15 +25, attributed to dep:tiny-telemetry, not the package"}

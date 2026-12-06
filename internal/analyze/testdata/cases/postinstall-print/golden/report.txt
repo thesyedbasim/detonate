@@ -1,0 +1,10 @@
+hello-kit@1.1.0 vs 1.0.0
+verdict: PASS (score 20)
+
+points:
+  +20  new_lifecycle_script lifecycle:postinstall [static, self]  evidence 1.1.0.run1.jsonl#10
+
+new but not scored:
+  exec:sh [install, self]: how npm runs lifecycle scripts; the script's own actions are scored
+
+9 unchanged features

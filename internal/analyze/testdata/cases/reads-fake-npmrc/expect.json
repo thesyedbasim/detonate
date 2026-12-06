@@ -1,0 +1,1 @@
+{"verdict":"flag","score":100,"why":"the package opened the planted ~/.npmrc: honeytoken touched. npm itself reads the same file in both versions and is ignored"}

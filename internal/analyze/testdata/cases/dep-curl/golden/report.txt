@@ -1,0 +1,13 @@
+web-kit@2.1.0 vs 2.0.0
+verdict: REVIEW (score 40)
+
+points:
+  +25  new_host             net.dns:collect.sink.example [install, dep:tiny-telemetry]  evidence 2.1.0.run1.jsonl#13
+  +15  new_process          exec:curl [install, dep:tiny-telemetry]  evidence 2.1.0.run1.jsonl#12
+
+new but not scored:
+  exec:sh [install, dep:tiny-telemetry]: how npm runs lifecycle scripts; the script's own actions are scored
+  net.connect:collect.sink.example:443 [install, dep:tiny-telemetry]: collect.sink.example already contacted or already scored
+  file.write:deps [install, tool]: done by npm itself, not the package
+
+9 unchanged features

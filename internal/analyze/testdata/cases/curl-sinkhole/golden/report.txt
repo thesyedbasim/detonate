@@ -1,0 +1,11 @@
+color-utils@1.0.1 vs 1.0.0
+verdict: REVIEW (score 40)
+
+points:
+  +25  new_host             net.dns:telemetry.sink.example [install, self]  evidence 1.0.1.run1.jsonl#13
+  +15  new_process          exec:curl [install, self]  evidence 1.0.1.run1.jsonl#12
+
+new but not scored:
+  net.connect:telemetry.sink.example:80 [install, self]: telemetry.sink.example already contacted or already scored
+
+11 unchanged features

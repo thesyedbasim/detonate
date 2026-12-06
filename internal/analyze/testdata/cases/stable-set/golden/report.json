@@ -1,0 +1,27 @@
+{
+  "package": "retry-fetch",
+  "version": "1.1.0",
+  "baseline_versions": [
+    "1.0.0"
+  ],
+  "score": 0,
+  "verdict": "pass",
+  "reasons": [],
+  "added": [],
+  "removed": [],
+  "unchanged": 11,
+  "flaky_ignored": [
+    {
+      "phase": "import",
+      "origin": "self",
+      "id": "net.connect:fallback.sink.example:443",
+      "evidence": "1.1.0.run2.jsonl#25"
+    },
+    {
+      "phase": "import",
+      "origin": "self",
+      "id": "net.dns:fallback.sink.example",
+      "evidence": "1.1.0.run2.jsonl#24"
+    }
+  ]
+}

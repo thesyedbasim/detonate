@@ -4,9 +4,10 @@
 > Update this file at the end of every working session: milestone status, the current milestone's checklist, the session log, and open items.
 
 **Last updated:** 2026-12-06
-**Current milestone:** M0 Setup and safety (built and verified; owner items open: GCP budget alert, explain-it question)
+**Current milestone:** M1 Pure core (built and tested; owner items open: review decisions, explain-it question)
 **Repo:** https://github.com/thesyedbasim/detonate (public)
-**Next milestone:** M1 Pure core (not started; Claude explains its components first and the owner approves before any code)
+**Also open:** M0 owner items (GCP question, M0 explain-it question)
+**Next milestone:** M2 Minimal sandbox (not started; Claude explains its components first and the owner approves)
 
 ---
 
@@ -30,7 +31,7 @@ Status values: `not started`, `in progress`, `built` (works, owner items open), 
 | M | Name | Status | Done when | Explain-it question |
 |---|---|---|---|---|
 | M0 | Setup and safety | **built** | A trivial program runs in the VM from the repo; nothing else mounted | Why must real malware never go through the mount? |
-| M1 | Pure core | not started | Profile schema, normalize, diff, score as pure Go functions; all unit and golden tests pass with no sandbox | Walk one raw event through to a feature and to points |
+| M1 | Pure core | **built** | Profile schema, normalize, diff, score as pure Go functions; all unit and golden tests pass with no sandbox | Walk one raw event through to a feature and to points |
 | M2 | Minimal sandbox | not started | Docker plus eBPF observer in the VM, local npm mirror (Verdaccio), one fixture installed offline; raw events saved to a file | What can this observer see, and what can it not? |
 | M3 | Canaries and stability | not started | Honeytokens, DNS sinkhole, logging proxy, install and import phases, N runs with intersection; token touch and leak detected; stable set identical across reruns | Why is an env var read invisible, and how do you catch it? |
 | M4 | Fixtures and CI | not started | Six fixture pairs with expected files in GitHub Actions; CI fails when a verdict changes | Why keep a known-miss fixture? |
@@ -55,6 +56,20 @@ Detail per milestone: `README.md` section 12c.
 - [ ] **Owner:** GCP budget alert. The account gcloud is currently logged in with has only a **closed** billing account. Use the account with credits, Billing > Budgets & alerts, alerts at 50/90/100%. Must exist before any cloud VM.
 - [ ] **Owner:** answer the explain-it question without notes
 
+## 4b. M1 checklist (pure core)
+
+- [x] Raw event log format and strict parser (`internal/event`)
+- [x] Normalize: origins, path templating, random-name collapse, file categories, noise rules (`internal/normalize`)
+- [x] Profile: feature identity, stable/flaky across N runs, behavior hash, canonical JSON (`internal/profile`)
+- [x] Diff against the union of baseline versions (`internal/diff`)
+- [x] Score: weighted rules with reasons and evidence, honeytoken override, thresholds (`internal/score`)
+- [x] Report and CLI: `detonate profile`, `detonate compare` (`internal/analyze`, `cmd/detonate`)
+- [x] Unit tests (table-driven) for every stage
+- [x] Nine golden cases with hand-written logs and hand-decided verdicts: the six planned fixtures plus `dep-curl`, `union-baseline`, `stable-set` (`internal/analyze/testdata/cases`)
+- [x] All tests pass in the VM and on the Mac; CI adds a gofmt check
+- [ ] **Owner:** review the decisions in README "M1 notes" (they refine sections 6 and 7)
+- [ ] **Owner:** answer "Walk one raw event through to a feature and to points" without notes
+
 ## 5. How to resume (commands)
 
 ```bash
@@ -65,6 +80,8 @@ limactl stop detonate                                             # when finishe
 ```
 
 Rebuild the VM from scratch: `limactl delete -f detonate && ./vm/create.sh` (first run downloads ~600 MB).
+Golden files: after an intended rule change run `go test ./internal/analyze -update` **on the Mac** (Go 1.27.4 via Homebrew; the VM mount is read-only), then review the git diff of `testdata/` before committing.
+Try the CLI: `go run ./cmd/detonate profile -o /tmp/old.json internal/analyze/testdata/cases/curl-sinkhole/1.0.0.run1.jsonl`, same for `1.0.1`, then `go run ./cmd/detonate compare -new /tmp/new.json -baseline /tmp/old.json`.
 Edit code on the Mac; run it in the VM. The mount is read-only, so the VM cannot write into the repo; anything that must write (generated files, golden updates) runs on the Mac or writes inside the VM.
 
 ## 6. Repo map (what exists now)
@@ -79,13 +96,21 @@ Edit code on the Mac; run it in the VM. The mount is read-only, so the VM cannot
 | `vm/create.sh` | Creates and starts the VM with the repo path filled in, runs the isolation check |
 | `vm/check-isolation.sh` | Runs inside the VM; fails if anything but `/detonate` is shared or if it is writable |
 | `cmd/smoke/` | M0 smoke program and its test |
+| `cmd/detonate/` | CLI: `profile` (logs to profile), `compare` (profiles to scored report; exit 1 on Flag) |
+| `internal/event` | Raw event log format and strict parser |
+| `internal/normalize` | Raw events to features |
+| `internal/profile` | Features, profiles, stable/flaky sets |
+| `internal/diff` | Set subtraction against the baseline union |
+| `internal/score` | Weighted rules, reasons, verdicts |
+| `internal/analyze` | Wiring, report rendering, golden tests and cases |
 | `.github/workflows/ci.yml` | CI: go vet, go test, smoke run |
 | `design/boards/` | 23 design boards (Design artifact: https://claude.ai/artifact/DSfGNm6Bw5UBkcd4Aqpydv) |
 
 ## 7. Open decisions (from README section 11)
 
 - Telemetry option: A (recommended), B (fallback for M2), or C later
-- Feature naming scheme and credential-path list (needed for M1)
+- Feature naming and credential-path list: first version decided in M1 (README "M1 notes"); revisit after the backtest
+- **GCP or local backtest VM** (asked 2026-12-06, not yet answered): proposal is a local disposable Lima VM with nothing mounted and no internet as the default, GCP optional; would drop the budget alert from M0
 - Weights and thresholds (tuned on the backtest)
 - N (runs per version) and K (baseline window)
 - Whether CI can run gVisor (unverified)
@@ -93,6 +118,7 @@ Edit code on the Mac; run it in the VM. The mount is read-only, so the VM cannot
 
 ## 8. Session log (newest first)
 
+- **2026-12-06** M1 built: raw event format, normalize, profile, diff, score, report, CLI; unit tests plus nine golden cases, all passing in the VM. Decisions recorded in README "M1 notes". Go installed on the Mac (only for regenerating golden files). GCP-vs-local question still open.
 - **2026-12-06** Added MIT license (owner's choice).
 - **2026-12-06** Published: public repo https://github.com/thesyedbasim/detonate, first CI run green. Before pushing, removed the GCP project ID and absolute Mac paths (generator scripts now use paths relative to the repo) and folded those fixes into the unpushed commits so they never reached GitHub.
 - **2026-12-06** M0 built. Lima VM `detonate` with a single read-only mount; isolation check and Go smoke test pass in the VM; CI workflow and `.gitignore` written; local git init with first commit. Found: Lima's stock Ubuntu template mounts the whole home folder, so the config avoids it. Found: the owner's separate Colima VM (used for Docker) likely mounts home too; never run fixtures there. Added this tracker and `CLAUDE.md`.

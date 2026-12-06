@@ -1,0 +1,13 @@
+{
+  "package": "slow-start",
+  "version": "1.5.0",
+  "baseline_versions": [
+    "1.4.0"
+  ],
+  "score": 0,
+  "verdict": "pass",
+  "reasons": [],
+  "added": [],
+  "removed": [],
+  "unchanged": 9
+}

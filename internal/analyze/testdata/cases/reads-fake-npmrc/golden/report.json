@@ -1,0 +1,49 @@
+{
+  "package": "env-config",
+  "version": "3.2.1",
+  "baseline_versions": [
+    "3.2.0"
+  ],
+  "score": 100,
+  "verdict": "flag",
+  "reasons": [
+    {
+      "rule": "honeytoken_touched",
+      "points": 100,
+      "feature": {
+        "phase": "install",
+        "origin": "self",
+        "id": "canary.touch:npmrc",
+        "evidence": "3.2.1.run1.jsonl#14"
+      },
+      "note": "opened a planted fake secret"
+    },
+    {
+      "rule": "sensitive_file",
+      "points": 40,
+      "feature": {
+        "phase": "install",
+        "origin": "self",
+        "id": "file.read:credential:~/.npmrc",
+        "evidence": "3.2.1.run1.jsonl#14"
+      },
+      "note": "credential"
+    }
+  ],
+  "added": [
+    {
+      "phase": "install",
+      "origin": "self",
+      "id": "canary.touch:npmrc",
+      "evidence": "3.2.1.run1.jsonl#14"
+    },
+    {
+      "phase": "install",
+      "origin": "self",
+      "id": "file.read:credential:~/.npmrc",
+      "evidence": "3.2.1.run1.jsonl#14"
+    }
+  ],
+  "removed": [],
+  "unchanged": 13
+}

@@ -1,0 +1,1 @@
+{"verdict":"pass","score":0,"why":"downloads and runs a binary at install, but did so in the previous version too; the random tmp name is collapsed so it is not new"}
