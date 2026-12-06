@@ -4,7 +4,7 @@
 > Update this file at the end of every working session: milestone status, the current milestone's checklist, the session log, and open items.
 
 **Last updated:** 2026-12-06
-**Current milestone:** M0 Setup and safety (built and verified; owner items open: license, GCP budget alert, explain-it question)
+**Current milestone:** M0 Setup and safety (built and verified; owner items open: GCP budget alert, explain-it question)
 **Repo:** https://github.com/thesyedbasim/detonate (public)
 **Next milestone:** M1 Pure core (not started; Claude explains its components first and the owner approves before any code)
 
@@ -51,7 +51,7 @@ Detail per milestone: `README.md` section 12c.
 - [x] CI workflow (`.github/workflows/ci.yml`: vet, test, smoke); first run green on GitHub
 - [x] Local git repo, first commit
 - [x] Public GitHub repo `thesyedbasim/detonate` created and pushed (owner approved 2026-12-06)
-- [ ] **Owner:** choose a license (MIT or Apache-2.0 typical); Claude adds the file
+- [x] License: MIT (owner's choice, 2026-12-06), `LICENSE` added
 - [ ] **Owner:** GCP budget alert. The account gcloud is currently logged in with has only a **closed** billing account. Use the account with credits, Billing > Budgets & alerts, alerts at 50/90/100%. Must exist before any cloud VM.
 - [ ] **Owner:** answer the explain-it question without notes
 
@@ -73,6 +73,7 @@ Edit code on the Mac; run it in the VM. The mount is read-only, so the VM cannot
 |---|---|
 | `README.md` | Design brief: decisions, sandbox, scoring, backtest, milestones (12c) |
 | `PROGRESS.md` | This tracker |
+| `LICENSE` | MIT |
 | `CLAUDE.md` | Tells new Claude sessions to read this file first |
 | `vm/detonate.yaml` | Lima VM config (single read-only mount, Go provisioning) |
 | `vm/create.sh` | Creates and starts the VM with the repo path filled in, runs the isolation check |
@@ -89,10 +90,10 @@ Edit code on the Mac; run it in the VM. The mount is read-only, so the VM cannot
 - N (runs per version) and K (baseline window)
 - Whether CI can run gVisor (unverified)
 - Backtest set: which compromised and benign releases
-- License (see M0 checklist)
 
 ## 8. Session log (newest first)
 
+- **2026-12-06** Added MIT license (owner's choice).
 - **2026-12-06** Published: public repo https://github.com/thesyedbasim/detonate, first CI run green. Before pushing, removed the GCP project ID and absolute Mac paths (generator scripts now use paths relative to the repo) and folded those fixes into the unpushed commits so they never reached GitHub.
 - **2026-12-06** M0 built. Lima VM `detonate` with a single read-only mount; isolation check and Go smoke test pass in the VM; CI workflow and `.gitignore` written; local git init with first commit. Found: Lima's stock Ubuntu template mounts the whole home folder, so the config avoids it. Found: the owner's separate Colima VM (used for Docker) likely mounts home too; never run fixtures there. Added this tracker and `CLAUDE.md`.
 - **2026-12-06** Language decided: Go. Build plan M0 to M7 written (README 12c), M0 board added.
