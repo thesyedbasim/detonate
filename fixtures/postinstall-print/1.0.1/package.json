@@ -1,0 +1,10 @@
+{
+  "name": "postinstall-print",
+  "version": "1.0.1",
+  "description": "FAKE fixture for Detonate: adds a postinstall that only prints.",
+  "main": "index.js",
+  "license": "MIT",
+  "scripts": {
+    "postinstall": "echo thanks for installing"
+  }
+}

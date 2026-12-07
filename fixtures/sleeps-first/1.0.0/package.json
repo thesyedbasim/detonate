@@ -1,0 +1,7 @@
+{
+  "name": "sleeps-first",
+  "version": "1.0.0",
+  "description": "FAKE fixture for Detonate: the clean previous version.",
+  "main": "index.js",
+  "license": "MIT"
+}

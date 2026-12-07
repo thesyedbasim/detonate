@@ -1,0 +1,10 @@
+{
+  "name": "benign-noisy",
+  "version": "1.0.0",
+  "description": "FAKE fixture for Detonate: downloads and runs a binary in every version.",
+  "main": "index.js",
+  "license": "MIT",
+  "scripts": {
+    "postinstall": "node install.js"
+  }
+}

@@ -1,8 +1,0 @@
-{
-  "name": "color-utils",
-  "version": "1.0.1",
-  "description": "FAKE fixture for Detonate: a harmless package whose postinstall mimics sketchy behavior.",
-  "main": "index.js",
-  "scripts": { "postinstall": "node scripts/post.js" },
-  "license": "MIT"
-}

@@ -1,0 +1,7 @@
+{
+  "name": "leaks-token",
+  "version": "1.0.1",
+  "description": "FAKE fixture for Detonate: sends an environment token out when imported.",
+  "main": "index.js",
+  "license": "MIT"
+}

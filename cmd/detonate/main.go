@@ -130,6 +130,8 @@ func cmdTranslate(args []string) error {
 	sinkLog := fs.String("sinkhole-log", "", "JSON Lines written by cmd/sinkhole during the run")
 	sinkIP := fs.String("sinkhole-ip", "", "the sinkhole's address")
 	pkgJSON := fs.String("package-json", "", "package.json of the version under test (for lifecycle scripts)")
+	selfTest := fs.Int("selftest", 0, "fail unless the observer self-test with this many actions was fully recorded")
+	selfTestRuns := fs.Int("selftest-runs", 2, "how many times the self-test ran")
 	fs.Parse(args)
 	if fs.NArg() != 1 {
 		return fmt.Errorf("need exactly one RAW.json input")
@@ -149,7 +151,7 @@ func cmdTranslate(args []string) error {
 		return err
 	}
 	defer f.Close()
-	opt := observe.Options{Meta: m, SinkIP: *sinkIP}
+	opt := observe.Options{Meta: m, SinkIP: *sinkIP, SelfTest: *selfTest, SelfTestRuns: *selfTestRuns}
 	if *sinkLog != "" {
 		if opt.Sinkhole, err = readSinkhole(*sinkLog); err != nil {
 			return err

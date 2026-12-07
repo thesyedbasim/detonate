@@ -1,0 +1,6 @@
+{
+  "verdict": "pass",
+  "score": 0,
+  "why": "KNOWN MISS: the payload waits longer than the time limit, so nothing new is observed",
+  "known_miss": true
+}

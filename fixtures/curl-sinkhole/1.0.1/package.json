@@ -1,0 +1,10 @@
+{
+  "name": "curl-sinkhole",
+  "version": "1.0.1",
+  "description": "FAKE fixture for Detonate: postinstall now runs curl against a sinkholed domain.",
+  "main": "index.js",
+  "license": "MIT",
+  "scripts": {
+    "postinstall": "curl -s http://telemetry.sink.example/ping"
+  }
+}

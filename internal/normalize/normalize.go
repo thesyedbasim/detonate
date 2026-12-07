@@ -56,7 +56,7 @@ func Normalize(log event.Log) []profile.Feature {
 				origin = n.originOf(e.PPID, e.Phase)
 			}
 			n.origins[e.PID] = origin
-			add(origin, "exec:"+path.Base(e.Binary))
+			add(origin, "exec:"+collapseRandom(path.Base(e.Binary)))
 
 		case event.KindOpen:
 			origin := n.originOf(e.PID, e.Phase)

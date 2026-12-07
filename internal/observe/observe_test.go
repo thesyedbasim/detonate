@@ -113,3 +113,38 @@ func TestTranslateSinkholeAndLifecycle(t *testing.T) {
 		t.Errorf("got:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }
+
+func TestSelfTest(t *testing.T) {
+	exec := func(ts, pid int, bin string, argv ...string) string {
+		out := rec(fmt.Sprintf("X\t%d\t%d\t%s\n", ts, pid, bin))
+		for i, a := range argv {
+			out += rec(fmt.Sprintf("A\t%d\t%d\t%d\t%s\n", ts, pid, i, a))
+		}
+		return out
+	}
+	probe := exec(10, 5, "/usr/local/bin/node", "node", "/tmp/detonate-selftest.js", "1") +
+		rec("O\t11\t5\t0\t/tmp/.detonate-selftest-0\n") +
+		rec("F\t12\t5\t6\n") + exec(13, 6, "/bin/true", "/bin/true") +
+		rec("C\t14\t5\t4\t127.0.0.1\t9\n")
+	work := exec(20, 7, "/usr/local/bin/npm", "npm", "install") +
+		exec(30, 8, "/usr/local/bin/node", "node", "-e", "require(\"x\")")
+	opt := Options{SelfTest: 1, SelfTestRuns: 1}
+
+	log, err := Translate(strings.NewReader(probe+work), opt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(log.Events) != 2 || log.Events[0].Seq != 1 || log.Events[1].Seq != 2 {
+		t.Errorf("self-test events must be removed and the rest renumbered: %+v", log.Events)
+	}
+	lossy := strings.Replace(probe, rec("O\t11\t5\t0\t/tmp/.detonate-selftest-0\n"), "", 1)
+	if _, err := Translate(strings.NewReader(lossy+work), opt); err == nil {
+		t.Error("a lost open must fail the run")
+	}
+	if _, err := Translate(strings.NewReader(work), opt); err == nil {
+		t.Error("a missing self-test must fail the run")
+	}
+	if _, err := Translate(strings.NewReader(probe), opt); err == nil {
+		t.Error("missing install and import must fail the run")
+	}
+}

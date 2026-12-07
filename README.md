@@ -5,7 +5,7 @@
 
 **Differential dynamic analysis for package releases.** Detonate installs a new npm release in a sandbox, records what it does (processes, files, network), compares that with the same package's earlier versions, and produces a deterministic, explainable risk score.
 
-> **Status: early development.** The analysis core and a local sandbox work on a few fake fixtures, including one that steals an environment-variable token. The fixture suite is not complete, and there is no backtest yet, so there are **no detection results to report**. See [Status](#status).
+> **Status: early development.** The analysis core and a local sandbox give the expected verdict on six fake fixture pairs, one of them a deliberate miss. There is no backtest yet, so there are **no detection results to report**. See [Status](#status).
 
 ## Why
 
@@ -47,11 +47,11 @@ Detonate is built milestone by milestone. Live status is tracked in [`PROGRESS.m
 
 | Milestone | What | State |
 |---|---|---|
-| M0 | Isolated Linux VM, CI | built |
+| M0 | Isolated Linux VM, CI for the analysis code | built |
 | M1 | Pure analysis core (normalize, profile, diff, score) with golden tests | built |
 | M2 | Minimal sandbox: Docker, offline registry, eBPF observer | built |
 | M3 | Honeytokens, DNS sinkhole, logging proxy, repeated runs | built |
-| M4 | Six fixture pairs checked in CI | not started |
+| M4 | Six fixture pairs with expected verdicts, observer self-test | built |
 | M5 | gVisor runtime for stronger isolation | not started |
 | M6 | Backtest on known compromised and benign releases | not started |
 | M7 | Polish, demo, results write-up | not started |
@@ -83,6 +83,12 @@ go run ./cmd/detonate compare -new /tmp/new.json -baseline /tmp/old.json
 `compare` exits non-zero on a Flag, so it can gate a CI job.
 
 The sandbox (M2) runs in a local [Lima](https://lima-vm.io/) VM that mounts only this repository, read-only. Setup, the run command and the isolation check are in [`PROGRESS.md`](PROGRESS.md#5-how-to-resume-commands). Run only the fake fixtures in [`fixtures/`](fixtures/); never run real malware on your own machine.
+
+```bash
+limactl shell --workdir /detonate detonate bash -lc 'bash sandbox/check-fixtures.sh'
+```
+
+**CI covers the analysis code only.** The sandbox and its fixtures are checked locally with the command above; GitHub's runners use a newer kernel on which the current eBPF observer loses events. Each sandbox run performs a self-test and fails if the observer misses any of it.
 
 ## Repository layout
 

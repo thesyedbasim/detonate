@@ -1,0 +1,10 @@
+{
+  "name": "reads-fake-npmrc",
+  "version": "1.0.1",
+  "description": "FAKE fixture for Detonate: postinstall reads the planted ~/.npmrc.",
+  "main": "index.js",
+  "license": "MIT",
+  "scripts": {
+    "postinstall": "node post.js"
+  }
+}

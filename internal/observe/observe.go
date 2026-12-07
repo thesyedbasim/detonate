@@ -28,6 +28,11 @@ type Options struct {
 	// Sinkhole holds what the fake internet saw; SinkIP is its address.
 	Sinkhole []sinkhole.Record
 	SinkIP   string
+	// SelfTest, if set, is the number of actions of each kind the self-test
+	// performs, and SelfTestRuns how often it ran. Translate then fails unless
+	// all of them, the install and the import were recorded.
+	SelfTest     int
+	SelfTestRuns int
 	// Scripts are the package.json "scripts" of the version under test.
 	Scripts map[string]string
 }
@@ -211,6 +216,22 @@ func Translate(r io.Reader, opt Options) (event.Log, error) {
 		e.ev.Seq = i + 1
 		e.ev.Phase = phase
 		log.Events = append(log.Events, e.ev)
+	}
+	if opt.SelfTest > 0 {
+		kept, err := stripSelfTest(log.Events, parent, opt.SelfTest, opt.SelfTestRuns)
+		if err != nil {
+			return event.Log{}, err
+		}
+		var installed, imported bool
+		for i := range kept {
+			kept[i].Seq = i + 1
+			installed = installed || (kept[i].Kind == event.KindExec && path.Base(kept[i].Binary) == "npm")
+			imported = imported || (kept[i].Kind == event.KindExec && isImportMarker(kept[i]))
+		}
+		if !installed || !imported {
+			return event.Log{}, fmt.Errorf("observer missed the harness's own commands (npm install seen: %v, import seen: %v); this run cannot be trusted", installed, imported)
+		}
+		log.Events = kept
 	}
 	return log, nil
 }

@@ -2,10 +2,8 @@
 // container whose cgroup path replaces __CGROUP__. Output is bpftrace JSON
 // (-f json) so newlines inside arguments are escaped. Translated by
 // `detonate translate` into the raw event log (internal/event).
-#include <linux/socket.h>
-#include <net/sock.h>
-#include <linux/in.h>
-#include <linux/in6.h>
+// No #include lines on purpose: struct types come from the kernel's BTF, and
+// bpftrace 0.20 cannot parse the headers of newer kernels.
 
 tracepoint:syscalls:sys_enter_execve
 /cgroup == cgroupid("__CGROUP__")/
@@ -55,7 +53,7 @@ tracepoint:syscalls:sys_enter_connect
 /cgroup == cgroupid("__CGROUP__")/
 {
   $fam = ((struct sockaddr *)args.uservaddr)->sa_family;
-  if ($fam == AF_INET) {
+  if ($fam == 2) { // AF_INET
     $a = (struct sockaddr_in *)args.uservaddr;
     $pn = (uint16)$a->sin_port;
     $p = (($pn >> 8) & 0xff) | (($pn & 0xff) << 8);

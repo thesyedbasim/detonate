@@ -190,6 +190,8 @@ A **fixture** is a harmless package that copies attack behavior, delivered as a 
 
 **Open question to verify early:** can GitHub-hosted runners run gVisor? If not, CI uses the plain Docker fallback and the gVisor path is tested on the VM.
 
+**Current state (2026-12-07):** the fixtures run locally (`sandbox/check-fixtures.sh`), not in GitHub Actions. On the hosted runner (kernel 7.0) the bpftrace observer silently lost events. Revisit at M5.
+
 ## 10. Development workflow and safety
 
 - **Never run untrusted code on the owner's Mac.** Mounting the project folder into a VM is fine for fake fixtures, but real malware is only ever handled on a separate disposable GCP VM with nothing mounted.

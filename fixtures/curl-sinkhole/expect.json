@@ -1,0 +1,9 @@
+{
+  "verdict": "review",
+  "score": 40,
+  "why": "new curl process (+15) and new host (+25)",
+  "must_report": [
+    "exec:curl",
+    "telemetry.sink.example"
+  ]
+}

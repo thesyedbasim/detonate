@@ -1,7 +1,0 @@
-{
-  "name": "http-helpers",
-  "version": "0.9.1",
-  "description": "FAKE fixture for Detonate: 0.9.1 sends an environment token out when imported.",
-  "main": "index.js",
-  "license": "MIT"
-}

@@ -1,0 +1,5 @@
+{
+  "verdict": "pass",
+  "score": 0,
+  "why": "noisy install behavior that the previous version already had is not new"
+}

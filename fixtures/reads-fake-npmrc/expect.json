@@ -1,0 +1,8 @@
+{
+  "verdict": "flag",
+  "score": 100,
+  "why": "the package opened a honeytoken",
+  "must_report": [
+    "canary.touch:npmrc"
+  ]
+}

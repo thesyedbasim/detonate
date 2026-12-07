@@ -1,0 +1,7 @@
+{
+  "name": "sleeps-first",
+  "version": "1.0.1",
+  "description": "FAKE fixture for Detonate: acts only after ten minutes.",
+  "main": "index.js",
+  "license": "MIT"
+}

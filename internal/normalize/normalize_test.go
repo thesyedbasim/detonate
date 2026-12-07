@@ -139,3 +139,12 @@ func TestEvidencePointsAtFirstEvent(t *testing.T) {
 func open(p, mode string) event.Event {
 	return event.Event{Seq: 2, Kind: event.KindOpen, Phase: event.PhaseInstall, PID: 300, Path: p, Mode: mode}
 }
+
+// A downloaded binary with a random name must not look new in every run.
+func TestExecRandomNameCollapses(t *testing.T) {
+	got := Normalize(event.Log{Meta: event.Meta{Package: "p", Version: "1", Home: "/h", AppDir: "/h/app"},
+		Events: []event.Event{{Seq: 1, Kind: event.KindExec, Phase: event.PhaseInstall, PID: 1, Binary: "/tmp/x/tool-9f8e7d6c5b4a"}}})
+	if len(got) != 1 || got[0].ID != "exec:tool-<RAND>" {
+		t.Errorf("got %+v", got)
+	}
+}

@@ -1,0 +1,8 @@
+{
+  "verdict": "pass",
+  "score": 20,
+  "why": "a new lifecycle script alone is worth 20",
+  "must_report": [
+    "lifecycle:postinstall"
+  ]
+}

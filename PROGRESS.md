@@ -4,10 +4,10 @@
 > Update this file at the end of every working session: milestone status, the current milestone's checklist, the session log, and open items.
 
 **Last updated:** 2026-12-06
-**Current milestone:** M3 Canaries and stability (built; owner item open: explain-it question)
+**Current milestone:** M4 Fixtures (built, checked locally; owner item open: explain-it question)
 **Repo:** https://github.com/thesyedbasim/detonate (public)
 **Also open:** M0 owner items (GCP question, M0 explain-it question)
-**Next milestone:** M4 Fixtures and CI (not started; Claude explains first and the owner approves)
+**Next milestone:** M5 gVisor path (not started; Claude explains first and the owner approves)
 
 ---
 
@@ -34,7 +34,7 @@ Status values: `not started`, `in progress`, `built` (works, owner items open), 
 | M1 | Pure core | **built** | Profile schema, normalize, diff, score as pure Go functions; all unit and golden tests pass with no sandbox | Walk one raw event through to a feature and to points |
 | M2 | Minimal sandbox | **built** | Docker plus eBPF observer in the VM, local npm mirror (Verdaccio), one fixture installed offline; raw events saved to a file | What can this observer see, and what can it not? |
 | M3 | Canaries and stability | **built** | Honeytokens, DNS sinkhole, logging proxy, install and import phases, N runs with intersection; token touch and leak detected; stable set identical across reruns | Why is an env var read invisible, and how do you catch it? |
-| M4 | Fixtures and CI | not started | Six fixture pairs with expected files in GitHub Actions; CI fails when a verdict changes | Why keep a known-miss fixture? |
+| M4 | Fixtures | **built** | Six fixture pairs with expected files; a local run fails when a verdict changes | Why keep a known-miss fixture? |
 | M5 | gVisor path | not started | Same fixtures under gVisor give the same verdicts, or differences are explained | Why gVisor over Docker, and what did it cost? |
 | M6 | Backtest | not started | Results report committed: counts, missed list, threshold curve (disposable GCP VM) | What does "k of N" mean, and what does it not mean? |
 | M7 | Polish | not started | A stranger can clone the repo and reproduce the fixtures; demo recorded | Give the 60-second pitch |
@@ -72,6 +72,8 @@ Detail per milestone: `docs/DESIGN.md` section 12c.
 
 ## 4c. M2 checklist (minimal sandbox)
 
+Historical: M4 later replaced the fixtures named in 4c and 4d (now `fixtures/<name>/<version>`) and `check-m3.sh` (now `check-fixtures.sh`).
+
 - [x] Docker (29.1, systemd cgroups) installed in the Lima VM; `node:22-slim` and `verdaccio/verdaccio:6` pulled
 - [x] Offline registry: Verdaccio on a Docker `--internal` network (no route out), no uplinks (`sandbox/verdaccio.yaml`)
 - [x] Fake fixture `fixtures/color-utils-1.0.1` (postinstall reads `~/.npmrc` and tries to reach 203.0.113.9)
@@ -100,13 +102,25 @@ Observer limits found while building (record for the explain-it answer):
 
 Limits: encrypted or chunked tokens are not found; clients that ignore `NODE_EXTRA_CA_CERTS` fail TLS (name still logged); only TCP is redirected for bare IPs; the sinkhole record's process is inferred from the latest connect to that port; the sinkhole always answers 200 with an empty body, so payloads needing a real second stage stop there.
 
+## 4e. M4 checklist (fixtures)
+
+- [x] Six fixture pairs in `fixtures/<name>/{1.0.0,1.0.1}` with `expect.json`
+- [x] Box image with curl (`sandbox/Dockerfile`)
+- [x] Observer self-test (`sandbox/selftest.js`): 100 execs, opens and connects before and after the work; the run fails if any is missing, if lost events are reported, or if the install or import command is not seen
+- [x] `bash sandbox/check-fixtures.sh` (in the VM): all six match, twice in a row
+- [x] Observer `#include` lines removed (from the CI probe); the probe branch is deleted
+- [ ] Not in CI by decision (see open decisions); run the check after any sandbox, normalize or score change
+- [ ] **Owner:** answer "Why keep a known-miss fixture?" without notes
+
+Limit of the self-test: it catches steady loss, not an occasional dropped event during the install itself.
+
 ## 5. How to resume (commands)
 
 ```bash
 limactl start detonate                                            # boot the VM
 limactl shell --workdir /detonate detonate bash vm/check-isolation.sh   # verify isolation
 limactl shell --workdir /detonate detonate bash -lc 'go test ./... && go run ./cmd/smoke'
-limactl shell --workdir /detonate detonate bash -lc 'bash sandbox/check-m3.sh'   # all fixtures, 3 runs each, plus the M3 checks (a few minutes)
+limactl shell --workdir /detonate detonate bash -lc 'bash sandbox/check-fixtures.sh'   # all six fixture pairs, 3 runs each (a few minutes)
 limactl stop detonate                                             # when finished
 ```
 
@@ -136,7 +150,7 @@ Edit code on the Mac; run it in the VM. The mount is read-only, so the VM cannot
 | `internal/score` | Weighted rules, reasons, verdicts |
 | `internal/observe` | eBPF observer output to raw events (M2) |
 | `cmd/sinkhole`, `internal/sinkhole` | Fake internet: DNS, HTTP/HTTPS, token scanner |
-| `sandbox/` | `observer.bt` (bpftrace), `run-fixture.sh`, `check-m3.sh`, `verdaccio.yaml` |
+| `sandbox/` | `observer.bt` (bpftrace), `run-fixture.sh`, `check-fixtures.sh`, `selftest.js`, `Dockerfile`, `verdaccio.yaml` |
 | `fixtures/` | Fake packages that run in the sandbox |
 | `internal/analyze` | Wiring, report rendering, golden tests and cases |
 | `.github/workflows/ci.yml` | CI: go vet, go test, smoke run |
@@ -144,6 +158,7 @@ Edit code on the Mac; run it in the VM. The mount is read-only, so the VM cannot
 
 ## 7. Open decisions (from docs/DESIGN.md section 11)
 
+- **Decided (owner, 2026-12-07): the real sandbox is tested locally, not in GitHub CI, for now.** CI keeps running the Go tests, including the golden cases on saved logs, so a broken observer will not fail CI. Revisit at M5 (options: a pinned-kernel VM on the runner, a newer bpftrace, or gVisor's trace feed). M4's "Done when" becomes: all six fixture pairs match their expected verdicts in a local run.
 - Telemetry option: A (recommended), B (fallback for M2), or C later
 - Feature naming and credential-path list: first version decided in M1 (docs/DESIGN.md "M1 notes"); revisit after the backtest
 - **GCP or local backtest VM** (asked 2026-12-06, not yet answered): proposal is a local disposable Lima VM with nothing mounted and no internet as the default, GCP optional; would drop the budget alert from M0
@@ -153,6 +168,10 @@ Edit code on the Mac; run it in the VM. The mount is read-only, so the VM cannot
 - Backtest set: which compromised and benign releases
 
 ## 8. Session log (newest first)
+
+- **2026-12-07** M4 built: six fixture pairs, observer self-test, local `check-fixtures.sh` (all match). Random binary names now collapse. Probe branch deleted.
+
+- **2026-12-07** CI probe (branch `ci-sandbox-probe`): **the sandbox does not work on GitHub's `ubuntu-24.04` runner as is** (kernel 7.0 x86_64, bpftrace 0.20.2). (1) The observer's `#include` lines fail to compile there; removing them works locally and on the runner (fix is only on the branch). (2) The observer then silently loses many exec and open records (22 to 1,376 events across identical runs), with no lost_events notice; a package that should Flag passed. Cause unverified (suspect: bpftrace 0.20 with newer kernels' preemptible syscall tracepoints). M4 CI approach undecided.
 
 - **2026-12-07** M3 built: sinkhole and logging proxy, per-run honeytokens, bare-IP redirect, lifecycle facts, three runs per version; `check-m3.sh` passes. Fixed import-phase attribution.
 
