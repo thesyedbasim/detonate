@@ -5,7 +5,7 @@
 
 **Differential dynamic analysis for package releases.** Detonate installs a new npm release in a sandbox, records what it does (processes, files, network), compares that with the same package's earlier versions, and produces a deterministic, explainable risk score.
 
-> **Status: early development.** The analysis core and a first sandbox work on fake fixtures. The sandbox does not yet catch environment-variable theft, the fixture suite is not complete, and there is no backtest yet, so there are **no detection results to report**. See [Status](#status).
+> **Status: early development.** The analysis core and a local sandbox work on a few fake fixtures, including one that steals an environment-variable token. The fixture suite is not complete, and there is no backtest yet, so there are **no detection results to report**. See [Status](#status).
 
 ## Why
 
@@ -23,7 +23,7 @@ Detonate's idea is that **each package is its own baseline**. A package that has
   package@old ──▶ same pipeline ───────────────────────────────────────┘    baseline)       evidence)
 ```
 
-1. **Sandbox.** The package is installed from an offline local registry (Verdaccio) inside a container with no route out. An eBPF observer on the host kernel records process launches, file opens and connection attempts for that container only.
+1. **Sandbox.** The package is installed from an offline local registry (Verdaccio) inside a container with no route out. An eBPF observer on the host kernel records process launches, file opens and connection attempts for that container only. A sinkhole plays the internet: it logs the domains asked for and scans what is sent for planted fake secrets.
 2. **Normalize.** Raw events become stable features such as `exec:curl`, `file.read:credential:~/.npmrc` or `net.connect:203.0.113.9:80`. Random temp names collapse, system-library noise is dropped, and each feature is attributed to the package itself, one of its dependencies, or the tooling (npm).
 3. **Profile.** A version's profile is the set of features present in every run, so flaky behavior is ignored.
 4. **Diff and score.** Features added since the baseline versions are scored with simple weighted rules. Touching a planted fake credential (a honeytoken) is an automatic maximum. Verdicts are Pass, Review or Flag.
@@ -50,7 +50,7 @@ Detonate is built milestone by milestone. Live status is tracked in [`PROGRESS.m
 | M0 | Isolated Linux VM, CI | built |
 | M1 | Pure analysis core (normalize, profile, diff, score) with golden tests | built |
 | M2 | Minimal sandbox: Docker, offline registry, eBPF observer | built |
-| M3 | Honeytokens, DNS sinkhole, logging proxy, repeated runs | not started |
+| M3 | Honeytokens, DNS sinkhole, logging proxy, repeated runs | built |
 | M4 | Six fixture pairs checked in CI | not started |
 | M5 | gVisor runtime for stronger isolation | not started |
 | M6 | Backtest on known compromised and benign releases | not started |
@@ -61,7 +61,7 @@ The centerpiece, once built, is a reproducible backtest with honest counts and a
 ## Limitations
 
 - **npm only.** PyPI may follow once the npm path is solid.
-- **The observer sees syscalls, not intent.** It cannot see environment-variable reads, DNS names (only the resolver address), request contents, or activity that stays inside one process. M3 adds honeytokens, a DNS sinkhole and a logging proxy to cover the most important of these.
+- **The observer sees syscalls, not intent.** It cannot see environment-variable reads or activity that stays inside one process. A sinkhole logs domain names and scans requests for planted fake tokens, which catches a stolen value when it leaves in plain, base64, hex or URL-encoded form, but not when it is encrypted or split.
 - **Containers share the host kernel.** Plain Docker is a weak boundary against deliberate malware. For now only fake fixtures run, and only inside a disposable VM with a single read-only mount. M5 moves to gVisor, and real samples run only on a throwaway cloud VM.
 - **Evasion is possible.** Payloads gated on time, CI environments or a long sleep will be missed. One fixture (`sleeps-first`) documents this on purpose.
 - **Weights and thresholds are untuned** starting values until the backtest exists.
@@ -90,7 +90,8 @@ The sandbox (M2) runs in a local [Lima](https://lima-vm.io/) VM that mounts only
 |---|---|
 | `cmd/detonate/` | CLI: `profile`, `compare`, `translate` |
 | `internal/event` | Raw event log format and strict parser |
-| `internal/observe` | eBPF observer output to raw events |
+| `internal/observe` | eBPF observer and sinkhole output to raw events |
+| `cmd/sinkhole`, `internal/sinkhole` | Fake DNS and web server with token scanner |
 | `internal/normalize`, `profile`, `diff`, `score` | The analysis pipeline |
 | `internal/analyze` | Wiring, report rendering, golden test cases |
 | `sandbox/` | eBPF observer script, run script, offline registry config |

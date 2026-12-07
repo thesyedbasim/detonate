@@ -19,12 +19,21 @@ import (
 	"strings"
 
 	"github.com/thesyedbasim/detonate/internal/event"
+	"github.com/thesyedbasim/detonate/internal/sinkhole"
 )
 
 // Options describes the run being translated.
 type Options struct {
 	Meta event.Meta
+	// Sinkhole holds what the fake internet saw; SinkIP is its address.
+	Sinkhole []sinkhole.Record
+	SinkIP   string
+	// Scripts are the package.json "scripts" of the version under test.
+	Scripts map[string]string
 }
+
+// lifecycleScripts are the ones npm runs by itself when a package is installed.
+var lifecycleScripts = []string{"preinstall", "install", "postinstall"}
 
 type raw struct {
 	ts  uint64
@@ -78,6 +87,19 @@ func Translate(r io.Reader, opt Options) (event.Log, error) {
 	}
 	if err := sc.Err(); err != nil {
 		return event.Log{}, err
+	}
+	// The sinkhole shares the observer's clock, so its records slot in by time.
+	for _, r := range opt.Sinkhole {
+		var ev event.Event
+		switch r.Kind {
+		case "dns":
+			ev = event.Event{Kind: event.KindDNS, Host: r.Host, Answers: []string{opt.SinkIP}, Port: r.Port}
+		case "leak":
+			ev = event.Event{Kind: event.KindCanaryLeak, Host: r.Host, Token: r.Token, Port: r.Port}
+		default:
+			continue // plain requests: the connect event already records them
+		}
+		evs = append(evs, raw{ts: r.TS, ev: ev, idx: len(evs)})
 	}
 	// bpftrace merges per-CPU buffers, so output order is not time order.
 	sort.SliceStable(evs, func(i, j int) bool {
@@ -133,8 +155,18 @@ func Translate(r io.Reader, opt Options) (event.Log, error) {
 		}
 	}
 	log := event.Log{Meta: opt.Meta}
+	for _, name := range lifecycleScripts {
+		if cmd, ok := opt.Scripts[name]; ok {
+			log.Events = append(log.Events, event.Event{
+				Seq: len(log.Events) + 1, Kind: event.KindLifecycle, Phase: event.PhaseStatic, Script: name, Command: cmd})
+		}
+	}
+	// The sinkhole cannot know which process spoke to it. The observer can: take
+	// the latest connect to the same server port before the record. Two processes
+	// talking at the same instant could be confused.
+	lastConnect := map[int]int{} // server port -> pid
 	phase := event.PhaseInstall
-	n := 0
+	n := len(log.Events)
 	for _, e := range evs {
 		if e.ev.Kind == kindFork || e.ev.Kind == kindArg || e.ev.Kind == kindResult || e.ev.Kind == kindEnv {
 			continue
@@ -161,6 +193,20 @@ func Translate(r io.Reader, opt Options) (event.Log, error) {
 		e.ev.PPID = parent[e.ev.PID] // 0 when unseen (the first process was forked before observing began)
 		if e.ev.Kind == event.KindExec && isImportMarker(e.ev) {
 			phase = event.PhaseImport
+		}
+		switch e.ev.Kind {
+		case event.KindConnect:
+			if e.ev.Port != 53 || e.ev.Addr == opt.SinkIP {
+				lastConnect[e.ev.Port] = e.ev.PID
+			}
+			if e.ev.Port == 53 && e.ev.Addr == opt.SinkIP {
+				n-- // the resolver's own connection is plumbing, not behavior
+				continue
+			}
+		case event.KindDNS, event.KindCanaryLeak:
+			e.ev.PID = lastConnect[e.ev.Port]
+			e.ev.PPID = parent[e.ev.PID]
+			e.ev.Port = 0
 		}
 		e.ev.Seq = i + 1
 		e.ev.Phase = phase

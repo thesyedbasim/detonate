@@ -271,6 +271,12 @@ Code: `sandbox/` (observer, runner, registry config), `internal/observe` (transl
 - **Phases:** the harness runs `node -e require("<pkg>")` for the import phase; the translator starts that phase at that exec.
 - **Parent pids** come from fork events because bpftrace 0.20.2 aborts on `task_struct`. Working directory is therefore not captured directly: the observer reads `npm_package_json` from the exec environment, and the translator uses its directory as the exec cwd so normalize attributes lifecycle behavior to the package. Descendants inherit through ppid; a re-parented process (daemon, double fork) would be attributed to `tool`.
 
+### M3 notes (decisions made while building, 2026-12-07)
+- **Fake internet:** the box's `resolv.conf` points at the sinkhole, which answers every A query with itself and serves HTTP and HTTPS with a per-run CA (`NODE_EXTRA_CA_CERTS`). The registry is reached through `/etc/hosts` and is not proxied.
+- **Bare IPs:** a default route plus a DNAT rule inside the box's network namespace (the box has no capabilities to change them) sends other outbound TCP to the sinkhole. The network stays `--internal`.
+- **Merging:** sinkhole records carry CLOCK_MONOTONIC, the clock eBPF uses, and are slotted among the observed events; the process is taken from the latest connect to the same port.
+- **Phases:** install and import are separate `docker exec` calls with the time limit outside the box, so neither inherits the harness as a parent.
+
 ## 13. Interview cheat sheet
 
 - **Why differential?** Each package is its own baseline, so legitimately scary install behavior does not trigger alerts.

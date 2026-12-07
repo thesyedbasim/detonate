@@ -20,6 +20,7 @@ import (
 	"github.com/thesyedbasim/detonate/internal/observe"
 	"github.com/thesyedbasim/detonate/internal/profile"
 	"github.com/thesyedbasim/detonate/internal/score"
+	"github.com/thesyedbasim/detonate/internal/sinkhole"
 )
 
 const usage = `usage:
@@ -126,6 +127,9 @@ func cmdTranslate(args []string) error {
 	out := fs.String("o", "", "write the log here instead of stdout")
 	var tokens list
 	fs.Var(&tokens, "honeytoken", "planted fake-secret file as PATH=NAME (repeatable)")
+	sinkLog := fs.String("sinkhole-log", "", "JSON Lines written by cmd/sinkhole during the run")
+	sinkIP := fs.String("sinkhole-ip", "", "the sinkhole's address")
+	pkgJSON := fs.String("package-json", "", "package.json of the version under test (for lifecycle scripts)")
 	fs.Parse(args)
 	if fs.NArg() != 1 {
 		return fmt.Errorf("need exactly one RAW.json input")
@@ -145,7 +149,26 @@ func cmdTranslate(args []string) error {
 		return err
 	}
 	defer f.Close()
-	log, err := observe.Translate(f, observe.Options{Meta: m})
+	opt := observe.Options{Meta: m, SinkIP: *sinkIP}
+	if *sinkLog != "" {
+		if opt.Sinkhole, err = readSinkhole(*sinkLog); err != nil {
+			return err
+		}
+	}
+	if *pkgJSON != "" {
+		b, err := os.ReadFile(*pkgJSON)
+		if err != nil {
+			return err
+		}
+		var p struct {
+			Scripts map[string]string `json:"scripts"`
+		}
+		if err := json.Unmarshal(b, &p); err != nil {
+			return fmt.Errorf("%s: %w", *pkgJSON, err)
+		}
+		opt.Scripts = p.Scripts
+	}
+	log, err := observe.Translate(f, opt)
 	if err != nil {
 		return err
 	}
@@ -158,4 +181,22 @@ func cmdTranslate(args []string) error {
 		return err
 	}
 	return os.WriteFile(*out, b, 0o644)
+}
+
+func readSinkhole(path string) ([]sinkhole.Record, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	var out []sinkhole.Record
+	dec := json.NewDecoder(f)
+	for dec.More() {
+		var r sinkhole.Record
+		if err := dec.Decode(&r); err != nil {
+			return nil, fmt.Errorf("%s: %w", path, err)
+		}
+		out = append(out, r)
+	}
+	return out, nil
 }

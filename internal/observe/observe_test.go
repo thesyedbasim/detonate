@@ -1,10 +1,12 @@
 package observe
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
 	"github.com/thesyedbasim/detonate/internal/event"
+	"github.com/thesyedbasim/detonate/internal/sinkhole"
 )
 
 func rec(data string) string {
@@ -76,5 +78,38 @@ func TestTranslate(t *testing.T) {
 func TestTranslateBadJSON(t *testing.T) {
 	if _, err := Translate(strings.NewReader("not json\n"), Options{}); err == nil {
 		t.Fatal("want error for malformed line")
+	}
+}
+
+func TestTranslateSinkholeAndLifecycle(t *testing.T) {
+	in := rec("C\t100\t7\t4\t10.99.0.53\t53\n") + // resolver connect: used for the pid, then dropped
+		rec("C\t300\t7\t4\t10.99.0.53\t443\n")
+	log, err := Translate(strings.NewReader(in), Options{
+		SinkIP:  "10.99.0.53",
+		Scripts: map[string]string{"postinstall": "node p.js", "test": "ignored"},
+		Sinkhole: []sinkhole.Record{
+			{TS: 200, Kind: "dns", Host: "sink.example", Port: 53},
+			{TS: 350, Kind: "http", Host: "sink.example", Port: 443},
+			{TS: 360, Kind: "leak", Host: "sink.example", Port: 443, Token: "github_token"},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for i, e := range log.Events {
+		if e.Seq != i+1 {
+			t.Errorf("seq %d at index %d", e.Seq, i)
+		}
+		got = append(got, fmt.Sprintf("%s %s pid=%d %s%s%s%s", e.Kind, e.Phase, e.PID, e.Script, e.Host, e.Addr, e.Token))
+	}
+	want := []string{
+		"lifecycle static pid=0 postinstall",
+		"dns install pid=7 sink.example",
+		"connect install pid=7 10.99.0.53",
+		"canary_leak install pid=7 sink.examplegithub_token",
+	}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Errorf("got:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }
