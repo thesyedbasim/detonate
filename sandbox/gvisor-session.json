@@ -1,0 +1,14 @@
+{
+  "trace_session": {
+    "name": "Default",
+    "points": [
+      { "name": "sentry/execve", "context_fields": ["group_id", "parent_thread_group_id", "cwd"] },
+      { "name": "sentry/clone", "context_fields": ["group_id"] },
+      { "name": "syscall/openat/enter", "context_fields": ["group_id", "parent_thread_group_id", "cwd"], "optional_fields": ["fd_path"] },
+      { "name": "syscall/connect/enter", "context_fields": ["group_id", "parent_thread_group_id"] }
+    ],
+    "sinks": [
+      { "name": "remote", "config": { "endpoint": "/run/detonate/gvisor.sock" } }
+    ]
+  }
+}

@@ -5,7 +5,7 @@
 
 **Differential dynamic analysis for package releases.** Detonate installs a new npm release in a sandbox, records what it does (processes, files, network), compares that with the same package's earlier versions, and produces a deterministic, explainable risk score.
 
-> **Status: early development.** The analysis core and a local sandbox give the expected verdict on six fake fixture pairs, one of them a deliberate miss. There is no backtest yet, so there are **no detection results to report**. See [Status](#status).
+> **Status: early development.** The analysis core and a local gVisor sandbox give the expected verdict on six fake fixture pairs, one of them a deliberate miss. There is no backtest yet, so there are **no detection results to report**. See [Status](#status).
 
 ## Why
 
@@ -17,13 +17,13 @@ Detonate's idea is that **each package is its own baseline**. A package that has
 
 ```
   package@new ──▶ sandbox ──▶ raw events ──▶ normalize ──▶ profile ──┐
-                 (container    (exec, open,   (features,    (stable   │
-                  + eBPF        connect)       noise out)    set of N  ├─▶ diff ──▶ score ──▶ report
-                  observer)                                  runs)     │   (added vs        (reasons +
+                 (gVisor +     (exec, open,   (features,    (stable   │
+                  trace feed)   connect)       noise out)    set of N  ├─▶ diff ──▶ score ──▶ report
+                                                             runs)     │   (added vs        (reasons +
   package@old ──▶ same pipeline ───────────────────────────────────────┘    baseline)       evidence)
 ```
 
-1. **Sandbox.** The package is installed from an offline local registry (Verdaccio) inside a container with no route out. An eBPF observer on the host kernel records process launches, file opens and connection attempts for that container only. A sinkhole plays the internet: it logs the domains asked for and scans what is sent for planted fake secrets.
+1. **Sandbox.** The package is installed from an offline local registry (Verdaccio) inside a [gVisor](https://gvisor.dev/) container with no route out. gVisor's trace feed records process launches, file opens and connection attempts. (A plain Docker path with an eBPF observer is kept for comparison.) A sinkhole plays the internet: it logs the domains asked for and scans what is sent for planted fake secrets.
 2. **Normalize.** Raw events become stable features such as `exec:curl`, `file.read:credential:~/.npmrc` or `net.connect:203.0.113.9:80`. Random temp names collapse, system-library noise is dropped, and each feature is attributed to the package itself, one of its dependencies, or the tooling (npm).
 3. **Profile.** A version's profile is the set of features present in every run, so flaky behavior is ignored.
 4. **Diff and score.** Features added since the baseline versions are scored with simple weighted rules. Touching a planted fake credential (a honeytoken) is an automatic maximum. Verdicts are Pass, Review or Flag.
@@ -52,7 +52,7 @@ Detonate is built milestone by milestone. Live status is tracked in [`PROGRESS.m
 | M2 | Minimal sandbox: Docker, offline registry, eBPF observer | built |
 | M3 | Honeytokens, DNS sinkhole, logging proxy, repeated runs | built |
 | M4 | Six fixture pairs with expected verdicts, observer self-test | built |
-| M5 | gVisor runtime for stronger isolation | not started |
+| M5 | gVisor runtime for stronger isolation | built |
 | M6 | Backtest on known compromised and benign releases | not started |
 | M7 | Polish, demo, results write-up | not started |
 
@@ -61,8 +61,8 @@ The centerpiece, once built, is a reproducible backtest with honest counts and a
 ## Limitations
 
 - **npm only.** PyPI may follow once the npm path is solid.
-- **The observer sees syscalls, not intent.** It cannot see environment-variable reads or activity that stays inside one process. A sinkhole logs domain names and scans requests for planted fake tokens, which catches a stolen value when it leaves in plain, base64, hex or URL-encoded form, but not when it is encrypted or split.
-- **Containers share the host kernel.** Plain Docker is a weak boundary against deliberate malware. For now only fake fixtures run, and only inside a disposable VM with a single read-only mount. M5 moves to gVisor, and real samples run only on a throwaway cloud VM.
+- **The tracer sees syscalls, not intent.** It cannot see environment-variable reads or activity that stays inside one process. A sinkhole logs domain names and scans requests for planted fake tokens, which catches a stolen value when it leaves in plain, base64, hex or URL-encoded form, but not when it is encrypted or split.
+- **No sandbox is perfect.** gVisor is a much stronger boundary than plain Docker, but not a guarantee. Only fake fixtures run locally, inside a disposable VM with a single read-only mount; real samples are reserved for a throwaway VM with nothing mounted (M6).
 - **Evasion is possible.** Payloads gated on time, CI environments or a long sleep will be missed. One fixture (`sleeps-first`) documents this on purpose.
 - **Weights and thresholds are untuned** starting values until the backtest exists.
 
@@ -84,11 +84,17 @@ go run ./cmd/detonate compare -new /tmp/new.json -baseline /tmp/old.json
 
 The sandbox (M2) runs in a local [Lima](https://lima-vm.io/) VM that mounts only this repository, read-only. Setup, the run command and the isolation check are in [`PROGRESS.md`](PROGRESS.md#5-how-to-resume-commands). Run only the fake fixtures in [`fixtures/`](fixtures/); never run real malware on your own machine.
 
+Install the sandbox in the VM once, then run the fixtures:
+
+```bash
+limactl shell --workdir /detonate detonate bash -lc 'bash sandbox/setup-vm.sh'
+```
+
 ```bash
 limactl shell --workdir /detonate detonate bash -lc 'bash sandbox/check-fixtures.sh'
 ```
 
-**CI covers the analysis code only.** The sandbox and its fixtures are checked locally with the command above; GitHub's runners use a newer kernel on which the current eBPF observer loses events. Each sandbox run performs a self-test and fails if the observer misses any of it.
+**CI covers the analysis code only.** The sandbox and its fixtures are checked locally with the command above; the eBPF observer loses events on GitHub's newer kernel, and the gVisor path has not been tried there. Each sandbox run performs a self-test and fails if the tracer misses any of it.
 
 ## Repository layout
 
@@ -97,10 +103,11 @@ limactl shell --workdir /detonate detonate bash -lc 'bash sandbox/check-fixtures
 | `cmd/detonate/` | CLI: `profile`, `compare`, `translate` |
 | `internal/event` | Raw event log format and strict parser |
 | `internal/observe` | eBPF observer and sinkhole output to raw events |
+| `cmd/gvisor-sink`, `internal/gvisor` | gVisor trace receiver and decoder |
 | `cmd/sinkhole`, `internal/sinkhole` | Fake DNS and web server with token scanner |
 | `internal/normalize`, `profile`, `diff`, `score` | The analysis pipeline |
 | `internal/analyze` | Wiring, report rendering, golden test cases |
-| `sandbox/` | eBPF observer script, run script, offline registry config |
+| `sandbox/` | Setup, run and check scripts, tracer configs, offline registry config |
 | `fixtures/` | Fake packages that run in the sandbox |
 | `vm/` | Lima VM definition and isolation check |
 | `docs/DESIGN.md` | Design brief: decisions, methodology, milestone plan |

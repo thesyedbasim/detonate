@@ -93,19 +93,6 @@ func Translate(r io.Reader, opt Options) (event.Log, error) {
 	if err := sc.Err(); err != nil {
 		return event.Log{}, err
 	}
-	// The sinkhole shares the observer's clock, so its records slot in by time.
-	for _, r := range opt.Sinkhole {
-		var ev event.Event
-		switch r.Kind {
-		case "dns":
-			ev = event.Event{Kind: event.KindDNS, Host: r.Host, Answers: []string{opt.SinkIP}, Port: r.Port}
-		case "leak":
-			ev = event.Event{Kind: event.KindCanaryLeak, Host: r.Host, Token: r.Token, Port: r.Port}
-		default:
-			continue // plain requests: the connect event already records them
-		}
-		evs = append(evs, raw{ts: r.TS, ev: ev, idx: len(evs)})
-	}
 	// bpftrace merges per-CPU buffers, so output order is not time order.
 	sort.SliceStable(evs, func(i, j int) bool {
 		if evs[i].ts != evs[j].ts {
@@ -159,23 +146,12 @@ func Translate(r io.Reader, opt Options) (event.Log, error) {
 			cwds[key{e.ev.PID, e.ts}] = path.Dir(e.ev.Path)
 		}
 	}
-	log := event.Log{Meta: opt.Meta}
-	for _, name := range lifecycleScripts {
-		if cmd, ok := opt.Scripts[name]; ok {
-			log.Events = append(log.Events, event.Event{
-				Seq: len(log.Events) + 1, Kind: event.KindLifecycle, Phase: event.PhaseStatic, Script: name, Command: cmd})
-		}
-	}
-	// The sinkhole cannot know which process spoke to it. The observer can: take
-	// the latest connect to the same server port before the record. Two processes
-	// talking at the same instant could be confused.
-	lastConnect := map[int]int{} // server port -> pid
-	phase := event.PhaseInstall
-	n := len(log.Events)
+	var joined []raw
 	for _, e := range evs {
 		if e.ev.Kind == kindFork || e.ev.Kind == kindArg || e.ev.Kind == kindResult || e.ev.Kind == kindEnv {
 			continue
 		}
+		e.ev.PPID = parent[e.ev.PID] // 0 when unseen (the first process was forked before observing began)
 		if e.ev.Kind == event.KindExec {
 			if failed[key{e.ev.PID, e.ts}] {
 				continue
@@ -193,9 +169,49 @@ func Translate(r io.Reader, opt Options) (event.Log, error) {
 			e.ev.Argv = argv
 			e.ev.Cwd = cwds[key{e.ev.PID, e.ts}]
 		}
+		joined = append(joined, e)
+	}
+	return assemble(joined, parent, opt)
+}
+
+// assemble is shared by both observers: it merges the sinkhole's records, adds
+// static facts, assigns phases and sequence numbers, and checks the self-test.
+func assemble(evs []raw, parent map[int]int, opt Options) (event.Log, error) {
+	// The sinkhole shares the observer's clock, so its records slot in by time.
+	for _, r := range opt.Sinkhole {
+		var ev event.Event
+		switch r.Kind {
+		case "dns":
+			ev = event.Event{Kind: event.KindDNS, Host: r.Host, Answers: []string{opt.SinkIP}, Port: r.Port}
+		case "leak":
+			ev = event.Event{Kind: event.KindCanaryLeak, Host: r.Host, Token: r.Token, Port: r.Port}
+		default:
+			continue // plain requests: the connect event already records them
+		}
+		evs = append(evs, raw{ts: r.TS, ev: ev, idx: len(evs)})
+	}
+	sort.SliceStable(evs, func(i, j int) bool {
+		if evs[i].ts != evs[j].ts {
+			return evs[i].ts < evs[j].ts
+		}
+		return evs[i].idx < evs[j].idx
+	})
+	log := event.Log{Meta: opt.Meta}
+	for _, name := range lifecycleScripts {
+		if cmd, ok := opt.Scripts[name]; ok {
+			log.Events = append(log.Events, event.Event{
+				Seq: len(log.Events) + 1, Kind: event.KindLifecycle, Phase: event.PhaseStatic, Script: name, Command: cmd})
+		}
+	}
+	// The sinkhole cannot know which process spoke to it. The observer can: take
+	// the latest connect to the same server port before the record. Two processes
+	// talking at the same instant could be confused.
+	lastConnect := map[int]int{} // server port -> pid
+	phase := event.PhaseInstall
+	n := len(log.Events)
+	for _, e := range evs {
 		i := n
 		n++
-		e.ev.PPID = parent[e.ev.PID] // 0 when unseen (the first process was forked before observing began)
 		if e.ev.Kind == event.KindExec && isImportMarker(e.ev) {
 			phase = event.PhaseImport
 		}

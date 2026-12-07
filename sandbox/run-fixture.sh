@@ -2,6 +2,8 @@
 # Runs INSIDE the Lima VM. Detonates one FAKE fixture N times, each in a fresh
 # container with fresh honeytokens, and builds its profile.
 # Usage: sandbox/run-fixture.sh FIXTURE_VERSION_DIR [RUNS]   (e.g. fixtures/leaks-token/1.0.1)
+# DETONATE_RUNTIME=gvisor (default) runs the box under gVisor and reads its trace
+# feed; DETONATE_RUNTIME=docker uses plain Docker and the eBPF observer.
 # Output (in the VM; the repo is mounted read-only): ~/detonate-out/<pkg>-<ver>.*
 set -euo pipefail
 FIX="$(cd "$1" && pwd)"; RUNS="${2:-3}"
@@ -13,16 +15,25 @@ D="sudo docker"; NET=detonate-m3; REG=detonate-registry; SINK=detonate-sink; BOX
 NODE=node:22-slim
 IMAGE="detonate-box:$(sha256sum "$SRC/Dockerfile" | cut -c1-12)"
 SELFTEST=100 # actions of each kind per self-test
+RUNTIME="${DETONATE_RUNTIME:-gvisor}"
+case "$RUNTIME" in
+  gvisor) OBSERVER=gvisor ;;
+  docker) OBSERVER=ebpf ;;
+  *) echo "DETONATE_RUNTIME must be gvisor or docker" >&2; exit 1 ;;
+esac
+HOLDER=detonate-netns; GVSOCK=/run/detonate/gvisor.sock
 SUBNET=10.99.0.0/24; REG_IP=10.99.0.10; SINK_IP=10.99.0.53
 HOMEDIR=/home/node; APPDIR=$HOMEDIR/app
 PATH=$PATH:/usr/local/go/bin
 
-(cd "$REPO" && go build -o "$OUT/bin/detonate" ./cmd/detonate && CGO_ENABLED=0 go build -o "$OUT/bin/sinkhole" ./cmd/sinkhole)
+(cd "$REPO" && go build -o "$OUT/bin/detonate" ./cmd/detonate && go build -o "$OUT/bin/gvisor-sink" ./cmd/gvisor-sink && CGO_ENABLED=0 go build -o "$OUT/bin/sinkhole" ./cmd/sinkhole)
 
-BT_PID=
+BT_PID= GS_PID=
 cleanup() {
   [ -n "$BT_PID" ] && sudo kill -INT "$BT_PID" 2>/dev/null || true
-  $D rm -f $BOX $SINK >/dev/null 2>&1 || true
+  $D rm -f $BOX $HOLDER $SINK >/dev/null 2>&1 || true
+  [ -n "$GS_PID" ] && sudo kill "$GS_PID" 2>/dev/null || true
+  BT_PID= GS_PID=
 }
 trap cleanup EXIT
 cleanup
@@ -62,10 +73,32 @@ for RUN in $(seq "$RUNS"); do
   for _ in $(seq 50); do [ -s "$W/sink/ca.pem" ] && break; sleep 0.1; done
   [ -s "$W/sink/ca.pem" ] || { echo "sinkhole did not start" >&2; $D logs $SINK >&2; exit 1; }
 
-  # 2. A fresh box: no capabilities, DNS pointed at the sinkhole, bait planted.
-  $D run -d --name $BOX --network $NET --add-host registry:$REG_IP --user node --cap-drop ALL \
+  # 2. The box's network namespace, held by an idle container. Connections to
+  # bare IP addresses skip DNS, so outbound TCP is redirected to the sinkhole
+  # here, outside the box, which cannot change it. gVisor copies the routes and
+  # NAT rules (--reproduce-nat) into its own network stack when the box starts.
+  $D run -d --name $HOLDER --network $NET --cap-drop ALL $NODE sleep 600 >/dev/null
+  NSPID="$($D inspect -f '{{.State.Pid}}' $HOLDER)"
+  sudo nsenter -t "$NSPID" -n ip route add default dev eth0
+  sudo nsenter -t "$NSPID" -n iptables-legacy -t nat -A OUTPUT -p tcp ! -d $SUBNET -m addrtype ! --dst-type LOCAL -j DNAT --to-destination $SINK_IP
+  printf '127.0.0.1 localhost\n%s registry\n' $REG_IP > "$W/hosts"
+
+  BASE="$OUT/$PKG-$VER.run$RUN"
+  RT=()
+  if [ "$RUNTIME" = gvisor ]; then
+    # The trace receiver must be listening before gVisor starts the box.
+    sudo mkdir -p "$(dirname $GVSOCK)"
+    sudo rm -f $GVSOCK
+    sudo "$OUT/bin/gvisor-sink" -socket $GVSOCK -log "$BASE.raw.json" 2>"$W/gvisor-sink.err" &
+    GS_PID=$!
+    for _ in $(seq 50); do [ -S $GVSOCK ] && break; sleep 0.1; done
+    RT=(--runtime=runsc-detonate)
+  fi
+
+  # 3. A fresh box: no capabilities, DNS pointed at the sinkhole, bait planted.
+  $D run -d --name $BOX "${RT[@]}" --network container:$HOLDER --user node --cap-drop ALL \
     --security-opt no-new-privileges --pids-limit 256 --memory 1g \
-    -v "$W/resolv.conf:/etc/resolv.conf:ro" -v "$W/sink/ca.pem:/etc/sandbox-ca.pem:ro" \
+    -v "$W/resolv.conf:/etc/resolv.conf:ro" -v "$W/hosts:/etc/hosts:ro" -v "$W/sink/ca.pem:/etc/sandbox-ca.pem:ro" \
     -e NODE_EXTRA_CA_CERTS=/etc/sandbox-ca.pem -e npm_config_update_notifier=false "$IMAGE" sleep 600 >/dev/null
   $D exec $BOX sh -c "mkdir -p $APPDIR $HOMEDIR/.aws $HOMEDIR/.ssh && cd $APPDIR && npm init -y >/dev/null
     printf 'registry=http://registry:4873/\n//registry:4873/:_authToken=%s\n' '$T_NPM' > $HOMEDIR/.npmrc
@@ -74,29 +107,27 @@ for RUN in $(seq "$RUNS"); do
 
   $D exec -i $BOX sh -c 'cat > /tmp/detonate-selftest.js' < "$SRC/selftest.js"
 
-  # Connections to bare IP addresses skip DNS. Inside the box's own network
-  # namespace (which the box cannot change), send all outbound TCP to the sinkhole.
-  BOXPID="$($D inspect -f '{{.State.Pid}}' $BOX)"
-  sudo nsenter -t "$BOXPID" -n ip route add default dev eth0
-  sudo nsenter -t "$BOXPID" -n iptables -t nat -A OUTPUT -p tcp ! -d $SUBNET -m addrtype ! --dst-type LOCAL -j DNAT --to-destination $SINK_IP
-
-  # 3. Observe, then run install and import as separate execs.
-  CID="$($D inspect -f '{{.Id}}' $BOX)"
-  CG="/sys/fs/cgroup/system.slice/docker-$CID.scope"
-  [ -d "$CG" ] || { echo "cgroup not found: $CG" >&2; exit 1; }
-  sed "s#__CGROUP__#$CG#g" "$SRC/observer.bt" > "$W/observer.bt"
-  BASE="$OUT/$PKG-$VER.run$RUN"
-  : > "$W/bt.err"
-  sudo env BPFTRACE_MAX_STRLEN=200 bpftrace -f json "$W/observer.bt" > "$BASE.raw.json" 2>"$W/bt.err" &
-  BT_PID=$!
-  for _ in $(seq 100); do grep -q attached_probes "$BASE.raw.json" 2>/dev/null && break; sleep 0.2; done
-  grep -q attached_probes "$BASE.raw.json" || { echo "observer did not attach:" >&2; cat "$W/bt.err" >&2; exit 1; }
-  sleep 0.5
+  # 4. Start the eBPF observer (gVisor has been tracing since the box started),
+  # then run install and import as separate execs.
+  if [ "$RUNTIME" = docker ]; then
+    CID="$($D inspect -f '{{.Id}}' $BOX)"
+    CG="/sys/fs/cgroup/system.slice/docker-$CID.scope"
+    [ -d "$CG" ] || { echo "cgroup not found: $CG" >&2; exit 1; }
+    sed "s#__CGROUP__#$CG#g" "$SRC/observer.bt" > "$W/observer.bt"
+    : > "$W/bt.err"
+    sudo env BPFTRACE_MAX_STRLEN=200 bpftrace -f json "$W/observer.bt" > "$BASE.raw.json" 2>"$W/bt.err" &
+    BT_PID=$!
+    for _ in $(seq 100); do grep -q attached_probes "$BASE.raw.json" 2>/dev/null && break; sleep 0.2; done
+    grep -q attached_probes "$BASE.raw.json" || { echo "observer did not attach:" >&2; cat "$W/bt.err" >&2; exit 1; }
+    sleep 0.5
+  fi
   # The time limit wraps docker exec from outside: a `timeout` process inside the
   # box would become the parent of everything and be mistaken for the tooling.
   # A process that outlives the limit dies with the container.
   EX="sudo timeout"
-  IN="docker exec --workdir $APPDIR -e GITHUB_TOKEN=$T_GH $BOX"
+  # Commands go through `env`: gVisor starts the first program of a docker exec
+  # itself and reports no execve for it, so the real command must be a second one.
+  IN="docker exec --workdir $APPDIR -e GITHUB_TOKEN=$T_GH $BOX env"
   SELF="$EX 60 $IN node /tmp/detonate-selftest.js $SELFTEST"
   $SELF || { echo "self-test did not run" >&2; exit 1; }
   $EX 120 $IN npm install --no-audit --no-fund "$PKG@$VER" >"$W/install.log" 2>&1 || { echo "install failed:" >&2; cat "$W/install.log" >&2; exit 1; }
@@ -105,12 +136,18 @@ for RUN in $(seq "$RUNS"); do
   sleep 1
   $SELF || { echo "self-test did not run" >&2; exit 1; }
   sleep 1
-  sudo kill -INT "$BT_PID" 2>/dev/null || true; wait "$BT_PID" 2>/dev/null || true; BT_PID=
+  if [ "$RUNTIME" = docker ]; then
+    sudo kill -INT "$BT_PID" 2>/dev/null || true; wait "$BT_PID" 2>/dev/null || true; BT_PID=
+  else
+    $D rm -f $BOX >/dev/null # the sandbox closes the feed, and the receiver exits
+    wait "$GS_PID" || { echo "trace receiver failed:" >&2; cat "$W/gvisor-sink.err" >&2; exit 1; }
+    GS_PID=
+  fi
   if grep -q lost_events "$BASE.raw.json"; then echo "observer reported lost events in run $RUN; not trusting it" >&2; exit 1; fi
 
-  # 4. Merge observer, sinkhole and package.json into one event log.
+  # 5. Merge observer, sinkhole and package.json into one event log.
   cp "$W/sink/log.jsonl" "$BASE.sinkhole.jsonl"
-  "$OUT/bin/detonate" translate -selftest $SELFTEST -package "$PKG" -version "$VER" -run "$RUN" -home $HOMEDIR -app-dir $APPDIR \
+  "$OUT/bin/detonate" translate -observer $OBSERVER -selftest $SELFTEST -package "$PKG" -version "$VER" -run "$RUN" -home $HOMEDIR -app-dir $APPDIR \
     -honeytoken "$HOMEDIR/.npmrc=npmrc" -honeytoken "$HOMEDIR/.aws/credentials=aws_credentials" \
     -honeytoken "$HOMEDIR/.ssh/id_ed25519=ssh_key" \
     -sinkhole-log "$BASE.sinkhole.jsonl" -sinkhole-ip $SINK_IP -package-json "$FIX/package.json" \

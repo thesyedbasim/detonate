@@ -148,3 +148,25 @@ func TestSelfTest(t *testing.T) {
 		t.Error("missing install and import must fail the run")
 	}
 }
+
+func TestTranslateGVisor(t *testing.T) {
+	in := `{"ts":1,"kind":"open","pid":2,"path":"/home/node/.npmrc","flags":65}
+{"ts":10,"kind":"exec","pid":5,"path":"/usr/local/bin/node","argv":["node","/tmp/detonate-selftest.js","1"]}
+{"ts":11,"kind":"open","pid":5,"path":"/tmp/.detonate-selftest-0"}
+{"ts":12,"kind":"clone","pid":5,"child":6}
+{"ts":13,"kind":"exec","pid":6,"path":"/bin/true","argv":["/bin/true"]}
+{"ts":14,"kind":"connect","pid":5,"addr":"127.0.0.1","port":9}
+{"ts":20,"kind":"exec","pid":7,"path":"/usr/local/bin/npm","argv":["npm","install"],"cwd":"/home/node/app"}
+{"ts":30,"kind":"exec","pid":8,"path":"/usr/local/bin/node","argv":["node","-e","require(\"x\")"]}
+`
+	log, err := TranslateGVisor(strings.NewReader(in), Options{SelfTest: 1, SelfTestRuns: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(log.Events) != 2 || log.Events[0].Cwd != "/home/node/app" || log.Events[1].Phase != event.PhaseImport {
+		t.Errorf("want only npm and the import (setup and self-test removed): %+v", log.Events)
+	}
+	if _, err := TranslateGVisor(strings.NewReader(`{"ts":1,"kind":"open","pid":1,"path":"/a","dropped":3}`), Options{}); err == nil {
+		t.Error("dropped messages must fail the run")
+	}
+}

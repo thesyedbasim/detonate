@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"strings"
 
@@ -130,6 +131,7 @@ func cmdTranslate(args []string) error {
 	sinkLog := fs.String("sinkhole-log", "", "JSON Lines written by cmd/sinkhole during the run")
 	sinkIP := fs.String("sinkhole-ip", "", "the sinkhole's address")
 	pkgJSON := fs.String("package-json", "", "package.json of the version under test (for lifecycle scripts)")
+	observer := fs.String("observer", "ebpf", "what produced the input: ebpf or gvisor")
 	selfTest := fs.Int("selftest", 0, "fail unless the observer self-test with this many actions was fully recorded")
 	selfTestRuns := fs.Int("selftest-runs", 2, "how many times the self-test ran")
 	fs.Parse(args)
@@ -170,7 +172,13 @@ func cmdTranslate(args []string) error {
 		}
 		opt.Scripts = p.Scripts
 	}
-	log, err := observe.Translate(f, opt)
+	translate, ok := map[string]func(io.Reader, observe.Options) (event.Log, error){
+		"ebpf": observe.Translate, "gvisor": observe.TranslateGVisor,
+	}[*observer]
+	if !ok {
+		return fmt.Errorf("unknown -observer %q", *observer)
+	}
+	log, err := translate(f, opt)
 	if err != nil {
 		return err
 	}

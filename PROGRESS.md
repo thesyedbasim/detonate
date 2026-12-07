@@ -4,10 +4,10 @@
 > Update this file at the end of every working session: milestone status, the current milestone's checklist, the session log, and open items.
 
 **Last updated:** 2026-12-06
-**Current milestone:** M4 Fixtures (built, checked locally; owner item open: explain-it question)
+**Current milestone:** M5 gVisor path (built; owner item open: explain-it question)
 **Repo:** https://github.com/thesyedbasim/detonate (public)
 **Also open:** M0 owner items (GCP question, M0 explain-it question)
-**Next milestone:** M5 gVisor path (not started; Claude explains first and the owner approves)
+**Next milestone:** M6 Backtest (not started; Claude explains first and the owner approves; needs the local-or-cloud VM decision)
 
 ---
 
@@ -35,7 +35,7 @@ Status values: `not started`, `in progress`, `built` (works, owner items open), 
 | M2 | Minimal sandbox | **built** | Docker plus eBPF observer in the VM, local npm mirror (Verdaccio), one fixture installed offline; raw events saved to a file | What can this observer see, and what can it not? |
 | M3 | Canaries and stability | **built** | Honeytokens, DNS sinkhole, logging proxy, install and import phases, N runs with intersection; token touch and leak detected; stable set identical across reruns | Why is an env var read invisible, and how do you catch it? |
 | M4 | Fixtures | **built** | Six fixture pairs with expected files; a local run fails when a verdict changes | Why keep a known-miss fixture? |
-| M5 | gVisor path | not started | Same fixtures under gVisor give the same verdicts, or differences are explained | Why gVisor over Docker, and what did it cost? |
+| M5 | gVisor path | **built** | Same fixtures under gVisor give the same verdicts, or differences are explained | Why gVisor over Docker, and what did it cost? |
 | M6 | Backtest | not started | Results report committed: counts, missed list, threshold curve (disposable GCP VM) | What does "k of N" mean, and what does it not mean? |
 | M7 | Polish | not started | A stranger can clone the repo and reproduce the fixtures; demo recorded | Give the 60-second pitch |
 
@@ -114,6 +114,19 @@ Limits: encrypted or chunked tokens are not found; clients that ignore `NODE_EXT
 
 Limit of the self-test: it catches steady loss, not an occasional dropped event during the install itself.
 
+## 4f. M5 checklist (gVisor)
+
+- [x] `runsc` release-20261130.0 from gVisor's apt repository; one-time setup is `bash sandbox/setup-vm.sh` (in the VM)
+- [x] Trace feed receiver `cmd/gvisor-sink` and hand-written decoder `internal/gvisor` (no protobuf dependency)
+- [x] `observe.TranslateGVisor` shares the sinkhole merge, phases and self-test with the eBPF path
+- [x] Box network held by an idle container; bare-IP redirect copied into gVisor with `--reproduce-nat` (verified with a temporary fixture; no permanent fixture covers it)
+- [x] gVisor is the default; `DETONATE_RUNTIME=docker` keeps the eBPF path
+- [x] All six fixtures give the same verdicts on both; gVisor profiles identical across reruns
+- [ ] **Owner:** answer "Why gVisor over Docker, and what did it cost?" without notes
+- [ ] Not tried: whether gVisor tracing works on a GitHub runner
+
+Differences between the two paths (all in tooling, none affect a score): eBPF sees the harness's `env` wrapper; eBPF reports some relative opens as bare fd-like numbers (`file.read:other:<N>`); npm's `sh -c` is attributed to the package under gVisor (it has the real cwd) and to the tool under eBPF.
+
 ## 5. How to resume (commands)
 
 ```bash
@@ -149,8 +162,9 @@ Edit code on the Mac; run it in the VM. The mount is read-only, so the VM cannot
 | `internal/diff` | Set subtraction against the baseline union |
 | `internal/score` | Weighted rules, reasons, verdicts |
 | `internal/observe` | eBPF observer output to raw events (M2) |
+| `cmd/gvisor-sink`, `internal/gvisor` | Receives and decodes gVisor's trace feed |
 | `cmd/sinkhole`, `internal/sinkhole` | Fake internet: DNS, HTTP/HTTPS, token scanner |
-| `sandbox/` | `observer.bt` (bpftrace), `run-fixture.sh`, `check-fixtures.sh`, `selftest.js`, `Dockerfile`, `verdaccio.yaml` |
+| `sandbox/` | `observer.bt` (bpftrace), `setup-vm.sh`, `gvisor-session.json`, `run-fixture.sh`, `check-fixtures.sh`, `selftest.js`, `Dockerfile`, `verdaccio.yaml` |
 | `fixtures/` | Fake packages that run in the sandbox |
 | `internal/analyze` | Wiring, report rendering, golden tests and cases |
 | `.github/workflows/ci.yml` | CI: go vet, go test, smoke run |
@@ -168,6 +182,8 @@ Edit code on the Mac; run it in the VM. The mount is read-only, so the VM cannot
 - Backtest set: which compromised and benign releases
 
 ## 8. Session log (newest first)
+
+- **2026-12-07** M5 built: gVisor runtime and trace reader, default path; six fixtures match on gVisor and eBPF. Found: a bad trace config only warns and runs the box untraced (the self-test caught it); gVisor reports no execve for the first program of a docker exec.
 
 - **2026-12-07** M4 built: six fixture pairs, observer self-test, local `check-fixtures.sh` (all match). Random binary names now collapse. Probe branch deleted.
 

@@ -279,6 +279,13 @@ Code: `sandbox/` (observer, runner, registry config), `internal/observe` (transl
 - **Merging:** sinkhole records carry CLOCK_MONOTONIC, the clock eBPF uses, and are slotted among the observed events; the process is taken from the latest connect to the same port.
 - **Phases:** install and import are separate `docker exec` calls with the time limit outside the box, so neither inherits the harness as a parent.
 
+### M5 notes (decisions made while building, 2026-12-07)
+- **Our own reader instead of Falco:** `cmd/gvisor-sink` accepts gVisor's remote trace sink (SOCK_SEQPACKET, 8 byte header, protobuf) and `internal/gvisor` decodes the four messages used: execve (successful only), clone, openat, connect.
+- **Fail closed:** gVisor only logs a warning for a bad trace config and runs untraced, and reports dropped messages in each header. The self-test and the dropped count both fail the run.
+- **First exec is invisible:** the harness runs commands through `env` so the real command is a traced execve.
+- **Network:** an idle container owns the namespace with the default route and DNAT rule; gVisor copies them (`--reproduce-nat`). The network is still `--internal`.
+- **Cost:** a second setup path, a hand-maintained decoder tied to gVisor's proto field numbers, and no `open` or `openat2` tracing beyond `openat`.
+
 ## 13. Interview cheat sheet
 
 - **Why differential?** Each package is its own baseline, so legitimately scary install behavior does not trigger alerts.
