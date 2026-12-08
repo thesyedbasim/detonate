@@ -3,7 +3,7 @@
 > **Single source of truth for where the project stands.** A new session reads this file, then `docs/DESIGN.md` (the design brief).
 > Update this file at the end of every working session: milestone status, the current milestone's checklist, the session log, and open items.
 
-**Last updated:** 2026-12-06
+**Last updated:** 2026-12-09
 **Current milestone:** M5 gVisor path (built; owner item open: explain-it question)
 **Repo:** https://github.com/thesyedbasim/detonate (public)
 **Also open:** M0 owner items (GCP question, M0 explain-it question)
@@ -127,6 +127,15 @@ Limit of the self-test: it catches steady loss, not an occasional dropped event 
 
 Differences between the two paths (all in tooling, none affect a score): eBPF sees the harness's `env` wrapper; eBPF reports some relative opens as bare fd-like numbers (`file.read:other:<N>`); npm's `sh -c` is attributed to the package under gVisor (it has the real cwd) and to the tool under eBPF.
 
+## 4g. Results dashboard (added 2026-12-09, outside the M0 to M7 plan; owner approved)
+
+- [x] `detonate site -in DIR -o OUT` writes static pages from `*.report.json`, profiles and run logs (`internal/site`)
+- [x] Package text is escaped and pages forbid scripts; golden-page and hostile-input tests
+- [x] `vm/dashboard.sh` (on the Mac) builds in the VM and copies the pages to `runs/site` (gitignored)
+- [x] Checked in a browser with the six fixtures, desktop and phone width
+
+Limits: only compared releases get a row; reports are the `<name>.report.json` files `check-fixtures.sh` writes, so a report left over from an earlier run still shows.
+
 ## 5. How to resume (commands)
 
 ```bash
@@ -134,6 +143,7 @@ limactl start detonate                                            # boot the VM
 limactl shell --workdir /detonate detonate bash vm/check-isolation.sh   # verify isolation
 limactl shell --workdir /detonate detonate bash -lc 'go test ./... && go run ./cmd/smoke'
 limactl shell --workdir /detonate detonate bash -lc 'bash sandbox/check-fixtures.sh'   # all six fixture pairs, 3 runs each (a few minutes)
+vm/dashboard.sh                                                   # after check-fixtures: result pages in runs/site/
 limactl stop detonate                                             # when finished
 ```
 
@@ -167,6 +177,7 @@ Edit code on the Mac; run it in the VM. The mount is read-only, so the VM cannot
 | `sandbox/` | `observer.bt` (bpftrace), `setup-vm.sh`, `gvisor-session.json`, `run-fixture.sh`, `check-fixtures.sh`, `selftest.js`, `Dockerfile`, `verdaccio.yaml` |
 | `fixtures/` | Fake packages that run in the sandbox |
 | `internal/analyze` | Wiring, report rendering, golden tests and cases |
+| `internal/site`, `vm/dashboard.sh` | Static HTML result pages and the script that builds and copies them |
 | `.github/workflows/ci.yml` | CI: go vet, go test, smoke run |
 | `design/boards/` | 23 design boards (Design artifact: https://claude.ai/artifact/DSfGNm6Bw5UBkcd4Aqpydv) |
 
@@ -183,6 +194,8 @@ Edit code on the Mac; run it in the VM. The mount is read-only, so the VM cannot
 
 ## 8. Session log (newest first)
 
+- **2026-12-09** Built the results dashboard (4g). Golden updates for it: `go test ./internal/site -update` on the Mac.
+- **2026-12-09** Status review, no code changed. Re-ran from a copy inside the VM: Go tests pass; all six fixtures match on gVisor and eBPF. Found the VM still mounting the old `~/Documents` path; repointed it to the repo under `~/Code` (owner asked); isolation check, tests and fixtures pass from `/detonate`. No results dashboard or UI exists.
 - **2026-12-07** M5 built: gVisor runtime and trace reader, default path; six fixtures match on gVisor and eBPF. Found: a bad trace config only warns and runs the box untraced (the self-test caught it); gVisor reports no execve for the first program of a docker exec.
 
 - **2026-12-07** M4 built: six fixture pairs, observer self-test, local `check-fixtures.sh` (all match). Random binary names now collapse. Probe branch deleted.

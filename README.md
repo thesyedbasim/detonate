@@ -94,19 +94,26 @@ limactl shell --workdir /detonate detonate bash -lc 'bash sandbox/setup-vm.sh'
 limactl shell --workdir /detonate detonate bash -lc 'bash sandbox/check-fixtures.sh'
 ```
 
+To browse the results as web pages (each release's score, the reasons with their raw events, and what the package ran, opened and contacted), run this on the Mac after the fixture check, then open `runs/site/index.html`:
+
+```bash
+vm/dashboard.sh
+```
+
 **CI covers the analysis code only.** The sandbox and its fixtures are checked locally with the command above; the eBPF observer loses events on GitHub's newer kernel, and the gVisor path has not been tried there. Each sandbox run performs a self-test and fails if the tracer misses any of it.
 
 ## Repository layout
 
 | Path | Contents |
 |---|---|
-| `cmd/detonate/` | CLI: `profile`, `compare`, `translate` |
+| `cmd/detonate/` | CLI: `profile`, `compare`, `translate`, `site` |
 | `internal/event` | Raw event log format and strict parser |
 | `internal/observe` | eBPF observer and sinkhole output to raw events |
 | `cmd/gvisor-sink`, `internal/gvisor` | gVisor trace receiver and decoder |
 | `cmd/sinkhole`, `internal/sinkhole` | Fake DNS and web server with token scanner |
 | `internal/normalize`, `profile`, `diff`, `score` | The analysis pipeline |
 | `internal/analyze` | Wiring, report rendering, golden test cases |
+| `internal/site` | Static HTML result pages |
 | `sandbox/` | Setup, run and check scripts, tracer configs, offline registry config |
 | `fixtures/` | Fake packages that run in the sandbox |
 | `vm/` | Lima VM definition and isolation check |

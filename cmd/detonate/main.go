@@ -3,6 +3,7 @@
 //	detonate profile [-o out.json] RUN.jsonl...        build one version's profile from its runs
 //	detonate translate ... RAW.json                    eBPF observer output to a raw event log
 //	detonate compare [-json] -new NEW.json -baseline OLD.json [-baseline OLDER.json ...]
+//	detonate site -in RESULTS_DIR -o OUT_DIR           static HTML pages from saved reports
 //
 // The sandbox that produces the logs arrives in M2; until then the logs are
 // the hand-written ones in internal/analyze/testdata/cases.
@@ -22,12 +23,14 @@ import (
 	"github.com/thesyedbasim/detonate/internal/profile"
 	"github.com/thesyedbasim/detonate/internal/score"
 	"github.com/thesyedbasim/detonate/internal/sinkhole"
+	"github.com/thesyedbasim/detonate/internal/site"
 )
 
 const usage = `usage:
   detonate profile [-o out.json] RUN.jsonl...
   detonate translate -package P -version V -run N -home H -app-dir A [-honeytoken PATH=NAME ...] [-o out.jsonl] RAW.json
   detonate compare [-json] -new NEW.json -baseline OLD.json [-baseline OLDER.json ...]
+  detonate site -in RESULTS_DIR -o OUT_DIR
 `
 
 func main() {
@@ -47,6 +50,8 @@ func main() {
 		if err == nil && flagged {
 			os.Exit(1) // non-zero on Flag, so scripts and CI can react
 		}
+	case "site":
+		err = cmdSite(os.Args[2:])
 	default:
 		fmt.Fprint(os.Stderr, usage)
 		os.Exit(2)
@@ -115,6 +120,21 @@ func cmdCompare(args []string) (flagged bool, err error) {
 		_, err = fmt.Print(rep.Text())
 	}
 	return rep.Verdict == score.Flag, err
+}
+
+func cmdSite(args []string) error {
+	fs := flag.NewFlagSet("site", flag.ExitOnError)
+	in := fs.String("in", "", "folder with *.report.json, *.profile.json and run logs")
+	out := fs.String("o", "", "folder to write the HTML pages into")
+	fs.Parse(args)
+	if *in == "" || *out == "" {
+		return fmt.Errorf("need -in and -o")
+	}
+	pages, err := site.Build(*in)
+	if err != nil {
+		return err
+	}
+	return site.Write(*out, pages)
 }
 
 func cmdTranslate(args []string) error {
