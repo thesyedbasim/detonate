@@ -5,7 +5,7 @@
 
 **Differential dynamic analysis for package releases.** Detonate installs a new npm release in a sandbox, records what it does (processes, files, network), compares that with the same package's earlier versions, and produces a deterministic, explainable risk score.
 
-> **Status: early development.** The analysis core and a local gVisor sandbox give the expected verdict on six fake fixture pairs, one of them a deliberate miss. There is no backtest yet, so there are **no detection results to report**. See [Status](#status).
+> **Status: early development.** The analysis core and a local gVisor sandbox give the expected verdict on ten fake fixture pairs, two of them deliberate misses; four are synthetic re-creations of attack patterns. There is no backtest yet, so there are **no detection results to report**. See [Status](#status).
 
 ## Why
 
@@ -98,6 +98,12 @@ To browse the results as web pages (each release's score, the reasons with their
 
 ```bash
 vm/dashboard.sh
+```
+
+Real packages can be run too. Each one is first downloaded with its dependencies, without running any scripts, and then installed offline under gVisor. This list holds a few popular, harmless ones. **Do not put known malware in it**; that needs a disposable machine.
+
+```bash
+limactl shell --workdir /detonate detonate bash -lc 'bash sandbox/run-batch.sh sandbox/trial-packages.txt'
 ```
 
 **CI covers the analysis code only.** The sandbox and its fixtures are checked locally with the command above; the eBPF observer loses events on GitHub's newer kernel, and the gVisor path has not been tried there. Each sandbox run performs a self-test and fails if the tracer misses any of it.

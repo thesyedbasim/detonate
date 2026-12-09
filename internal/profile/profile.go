@@ -125,6 +125,12 @@ func (p Profile) KeySet(includeFlaky bool) map[string]Feature {
 	return m
 }
 
+// FileStem is the name the sandbox gives a version's files. A scoped package
+// name contains "/", which a file name cannot.
+func FileStem(pkg, version string) string {
+	return strings.ReplaceAll(pkg+"-"+version, "/", "__")
+}
+
 // Marshal returns canonical JSON: same profile, same bytes.
 func (p Profile) Marshal() ([]byte, error) {
 	b, err := json.MarshalIndent(p, "", "  ")

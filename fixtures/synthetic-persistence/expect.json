@@ -1,0 +1,9 @@
+{
+  "verdict": "review",
+  "score": 50,
+  "why": "new lifecycle script (+20) and a write to a startup file (+30)",
+  "must_report": [
+    "lifecycle:postinstall",
+    "file.write:persistence:~/.bashrc"
+  ]
+}

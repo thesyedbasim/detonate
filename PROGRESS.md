@@ -7,7 +7,7 @@
 **Current milestone:** M5 gVisor path (built; owner item open: explain-it question)
 **Repo:** https://github.com/thesyedbasim/detonate (public)
 **Also open:** M0 owner items (GCP question, M0 explain-it question)
-**Next milestone:** M6 Backtest (not started; Claude explains first and the owner approves; needs the local-or-cloud VM decision)
+**Next milestone:** M6 Backtest (step 1 of 4 built; owner approves each next step; the local-or-cloud VM decision is needed before real malware)
 
 ---
 
@@ -36,7 +36,7 @@ Status values: `not started`, `in progress`, `built` (works, owner items open), 
 | M3 | Canaries and stability | **built** | Honeytokens, DNS sinkhole, logging proxy, install and import phases, N runs with intersection; token touch and leak detected; stable set identical across reruns | Why is an env var read invisible, and how do you catch it? |
 | M4 | Fixtures | **built** | Six fixture pairs with expected files; a local run fails when a verdict changes | Why keep a known-miss fixture? |
 | M5 | gVisor path | **built** | Same fixtures under gVisor give the same verdicts, or differences are explained | Why gVisor over Docker, and what did it cost? |
-| M6 | Backtest | not started | Results report committed: counts, missed list, threshold curve (disposable GCP VM) | What does "k of N" mean, and what does it not mean? |
+| M6 | Backtest | **in progress** | Results report committed: counts, missed list, threshold curve (disposable GCP VM) | What does "k of N" mean, and what does it not mean? |
 | M7 | Polish | not started | A stranger can clone the repo and reproduce the fixtures; demo recorded | Give the 60-second pitch |
 
 Detail per milestone: `docs/DESIGN.md` section 12c.
@@ -136,6 +136,39 @@ Differences between the two paths (all in tooling, none affect a score): eBPF se
 
 Limits: only compared releases get a row; reports are the `<name>.report.json` files `check-fixtures.sh` writes, so a report left over from an earlier run still shows.
 
+## 4h. M6 step 1: real packages (approved 2026-12-09)
+
+M6 steps: (1) run real packages, (2) fix the release list and split before seeing results, (3) run real samples on a disposable machine, (4) tune and report.
+
+- [x] `run-fixture.sh NAME@VERSION`: mirror step downloads the package and dependencies with `--ignore-scripts` (the fetch container reaches only the mirror registry), then the box installs offline from that download; the box's registry takes no publishes; gVisor only
+- [x] Scoped names (`@scope/name` is `@scope__name` in file names)
+- [x] `sandbox/run-batch.sh LIST`: several baseline versions, a failure is recorded and the rest still run, summary in `~/detonate-real/batch.tsv`; a failed `npm install` is recorded as `install_failed`, not dropped
+- [x] Box image has python3, make, g++ and local Node headers (native packages could not build without them)
+- [x] `vm/dashboard.sh real` shows the results
+- [x] Trial: six popular packages (`sandbox/trial-packages.txt`), all Pass 0. They were looked at while building, so keep them out of the held-out set.
+
+Found, for steps 2 to 4:
+- **Likely false positive:** a release that starts compiling native code adds `exec:cc`, `make`, `python3`, ... at +15 each. Seen with bufferutil by comparing in reverse. Decide the rule on the tuning split.
+- Dependencies resolve to what npm serves today, not what it served when the release was published (the lockfile in `~/detonate-real/mirror/` records what ran). `npm install --before` may fix this; not tried.
+- Time limits (install 120 s, import 30 s) are untested on large packages. Linux arm64 only here.
+- `rm` lines in the scripts use `${VAR:?}` so an empty variable stops the script.
+- Fixed: the registry readiness check pinged `localhost`, which Verdaccio does not answer on, so it silently waited out every retry.
+
+Open: where the real samples run (recommendation: temporary GCP VM, because DESIGN section 0 forbids real malware on the Mac).
+
+## 4i. Synthetic attack re-creations (added 2026-12-09, owner approved)
+
+Harmless pairs in `fixtures/synthetic-*`, with verdicts predicted before the first run. All four predictions held on gVisor and eBPF. They are **synthetic**: never count them as real detections.
+
+| Fixture | Result | What it shows |
+|---|---|---|
+| `synthetic-credential-theft` | Flag 100 | Flagged by the file opens. The leak was **not** seen: the tokens left inside one base64 bundle |
+| `synthetic-second-stage` | Review 60 | Not a Flag; the fake internet returns an empty second script |
+| `synthetic-persistence` | Review 50 | A write to `~/.bashrc` is not a Flag at these weights |
+| `synthetic-ci-gated` | Pass 0 | Known miss: the box does not set `CI` |
+
+For tuning: the scanner finds a token only when it is encoded on its own; setting `CI` in the box would expose CI-gated payloads. Inference, not tested: theft of an environment token sent in such a bundle would open no file, so it would not be flagged.
+
 ## 5. How to resume (commands)
 
 ```bash
@@ -177,6 +210,7 @@ Edit code on the Mac; run it in the VM. The mount is read-only, so the VM cannot
 | `sandbox/` | `observer.bt` (bpftrace), `setup-vm.sh`, `gvisor-session.json`, `run-fixture.sh`, `check-fixtures.sh`, `selftest.js`, `Dockerfile`, `verdaccio.yaml` |
 | `fixtures/` | Fake packages that run in the sandbox |
 | `internal/analyze` | Wiring, report rendering, golden tests and cases |
+| `sandbox/run-batch.sh`, `sandbox/trial-packages.txt` | Batch run of real harmless packages |
 | `internal/site`, `vm/dashboard.sh` | Static HTML result pages and the script that builds and copies them |
 | `.github/workflows/ci.yml` | CI: go vet, go test, smoke run |
 | `design/boards/` | 23 design boards (Design artifact: https://claude.ai/artifact/DSfGNm6Bw5UBkcd4Aqpydv) |
@@ -194,6 +228,8 @@ Edit code on the Mac; run it in the VM. The mount is read-only, so the VM cannot
 
 ## 8. Session log (newest first)
 
+- **2026-12-09** Added four synthetic attack re-creations (4i); all ten fixture pairs match on both paths. Real malware was not downloaded or run.
+- **2026-12-09** M6 step 1 built (4h): real packages run offline under gVisor from a download-only mirror; six popular packages pass. Dashboard committed and pushed earlier the same day.
 - **2026-12-09** Built the results dashboard (4g). Golden updates for it: `go test ./internal/site -update` on the Mac.
 - **2026-12-09** Status review, no code changed. Re-ran from a copy inside the VM: Go tests pass; all six fixtures match on gVisor and eBPF. Found the VM still mounting the old `~/Documents` path; repointed it to the repo under `~/Code` (owner asked); isolation check, tests and fixtures pass from `/detonate`. No results dashboard or UI exists.
 - **2026-12-07** M5 built: gVisor runtime and trace reader, default path; six fixtures match on gVisor and eBPF. Found: a bad trace config only warns and runs the box untraced (the self-test caught it); gVisor reports no execve for the first program of a docker exec.

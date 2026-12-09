@@ -1,16 +1,36 @@
 #!/usr/bin/env bash
-# Runs INSIDE the Lima VM. Detonates one FAKE fixture N times, each in a fresh
+# Runs INSIDE the Lima VM. Detonates one package version N times, each in a fresh
 # container with fresh honeytokens, and builds its profile.
 # Usage: sandbox/run-fixture.sh FIXTURE_VERSION_DIR [RUNS]   (e.g. fixtures/leaks-token/1.0.1)
+#        sandbox/run-fixture.sh NAME@VERSION [RUNS]          (a real, HARMLESS npm package)
+# A real package is first downloaded, with its dependencies and without running
+# any of their scripts, into a private registry; the box then installs offline
+# from that. Real packages run under gVisor only. Never give this known malware:
+# that belongs on a disposable machine, not this one (docs/DESIGN.md section 10).
 # DETONATE_RUNTIME=gvisor (default) runs the box under gVisor and reads its trace
 # feed; DETONATE_RUNTIME=docker uses plain Docker and the eBPF observer.
-# Output (in the VM; the repo is mounted read-only): ~/detonate-out/<pkg>-<ver>.*
+# Output (in the VM; the repo is mounted read-only): <out>/<name>-<version>.*, where
+# <out> is $DETONATE_OUT, else ~/detonate-out (fixtures) or ~/detonate-real, and a
+# scoped name's "/" is written "__".
 set -euo pipefail
-FIX="$(cd "$1" && pwd)"; RUNS="${2:-3}"
+RUNS="${2:-3}"
 SRC="$(cd "$(dirname "$0")" && pwd)"; REPO="$(dirname "$SRC")"
-field() { sed -n "s/.*\"$1\": *\"\([^\"]*\)\".*/\1/p" "$FIX/package.json" | head -1; }
-PKG="$(field name)"; VER="$(field version)"
-OUT="$HOME/detonate-out"; mkdir -p "$OUT/bin"
+if [ -d "$1" ]; then
+  FIX="$(cd "$1" && pwd)"
+  field() { sed -n "s/.*\"$1\": *\"\([^\"]*\)\".*/\1/p" "$FIX/package.json" | head -1; }
+  PKG="$(field name)"; VER="$(field version)"
+  OUT="${DETONATE_OUT:-$HOME/detonate-out}"
+else
+  FIX=
+  PKG="${1%@*}"; VER="${1##*@}"
+  OUT="${DETONATE_OUT:-$HOME/detonate-real}"
+  # Both go into shell commands below, so only plain npm names and exact versions.
+  [[ "$PKG" =~ ^(@[a-z0-9~-][a-z0-9._~-]*/)?[a-z0-9~-][A-Za-z0-9._~-]*$ ]] &&
+    [[ "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.+-]+)?$ ]] ||
+    { echo "not a fixture folder or NAME@VERSION: $1" >&2; exit 2; }
+fi
+STEM="${PKG//\//__}-$VER"
+mkdir -p "$OUT/bin"
 D="sudo docker"; NET=detonate-m3; REG=detonate-registry; SINK=detonate-sink; BOX=detonate-box
 NODE=node:22-slim
 IMAGE="detonate-box:$(sha256sum "$SRC/Dockerfile" | cut -c1-12)"
@@ -21,7 +41,8 @@ case "$RUNTIME" in
   docker) OBSERVER=ebpf ;;
   *) echo "DETONATE_RUNTIME must be gvisor or docker" >&2; exit 1 ;;
 esac
-HOLDER=detonate-netns; GVSOCK=/run/detonate/gvisor.sock
+[ -n "$FIX" ] || [ "$RUNTIME" = gvisor ] || { echo "real packages run under gVisor only" >&2; exit 2; }
+HOLDER=detonate-netns; MIRRORREG=detonate-mirror; FETCHNET=detonate-fetch; GVSOCK=/run/detonate/gvisor.sock
 SUBNET=10.99.0.0/24; REG_IP=10.99.0.10; SINK_IP=10.99.0.53
 HOMEDIR=/home/node; APPDIR=$HOMEDIR/app
 PATH=$PATH:/usr/local/go/bin
@@ -31,7 +52,7 @@ PATH=$PATH:/usr/local/go/bin
 BT_PID= GS_PID=
 cleanup() {
   [ -n "$BT_PID" ] && sudo kill -INT "$BT_PID" 2>/dev/null || true
-  $D rm -f $BOX $HOLDER $SINK >/dev/null 2>&1 || true
+  $D rm -f $BOX $HOLDER $SINK $MIRRORREG >/dev/null 2>&1 || true
   [ -n "$GS_PID" ] && sudo kill "$GS_PID" 2>/dev/null || true
   BT_PID= GS_PID=
 }
@@ -43,25 +64,57 @@ $D image inspect "$IMAGE" >/dev/null 2>&1 || $D build -q -t "$IMAGE" - < "$SRC/D
 
 # Isolated network (no route out) with the offline registry on it.
 $D network inspect $NET >/dev/null 2>&1 || $D network create --internal --subnet $SUBNET $NET >/dev/null
-# The registry is rebuilt whenever any fixture changes, so it cannot serve stale code.
-FIXHASH="$(cd "$REPO/fixtures" && find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-16)"
-if [ "$($D inspect -f '{{.State.Running}} {{index .Config.Labels "fixtures"}}' $REG 2>/dev/null)" != "true $FIXHASH" ]; then
+
+wait_registry() {
+  for _ in $(seq 60); do $D exec "$1" wget -qO- http://127.0.0.1:4873/-/ping >/dev/null 2>&1 && return; sleep 1; done
+  echo "registry $1 did not start" >&2; exit 1
+}
+if [ -n "$FIX" ]; then
+  # The registry is rebuilt whenever any fixture changes, so it cannot serve stale code.
+  FIXHASH="$(cd "$REPO/fixtures" && find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-16)"
+  if [ "$($D inspect -f '{{.State.Running}} {{index .Config.Labels "fixtures"}}' $REG 2>/dev/null)" != "true $FIXHASH" ]; then
+    $D rm -f $REG >/dev/null 2>&1 || true
+    $D run -d --name $REG --label "fixtures=$FIXHASH" --network $NET --ip $REG_IP \
+      -v "$SRC/verdaccio.yaml:/verdaccio/conf/config.yaml:ro" verdaccio/verdaccio:6 >/dev/null
+    wait_registry $REG
+  fi
+  # Publish the fixture (trusted step: npm publish does not run install scripts).
+  $D run --rm --network $NET --add-host registry:$REG_IP -v "$FIX:/pkg:ro" $NODE sh -c "
+    cp -r /pkg /tmp/p && cd /tmp/p && echo '//registry:4873/:_authToken=fake' > .npmrc
+    [ \"\$(npm view $PKG@$VER version --registry http://registry:4873 2>/dev/null)\" = '$VER' ] ||
+    npm publish --tag fixture-$VER --registry http://registry:4873 >/dev/null 2>&1" || { echo "publish failed" >&2; exit 1; }
+  PKGJSON="$FIX/package.json"
+else
+  # Mirror step: download only. The registry can reach npm; the container that
+  # drives it can reach nothing but the registry, and runs no package scripts.
+  MIRROR="$OUT/mirror/$STEM"
+  sudo rm -rf "${MIRROR:?}"; mkdir -p "$MIRROR/storage" "$MIRROR/app"
+  sudo chown 10001:65533 "$MIRROR/storage" # the registry image's user
+  $D network inspect $FETCHNET >/dev/null 2>&1 || $D network create --internal $FETCHNET >/dev/null
+  $D run -d --name $MIRRORREG -v "$SRC/verdaccio-mirror.yaml:/verdaccio/conf/config.yaml:ro" \
+    -v "$MIRROR/storage:/verdaccio/storage" verdaccio/verdaccio:6 >/dev/null
+  $D network connect --alias mirror $FETCHNET $MIRRORREG
+  wait_registry $MIRRORREG
+  sudo timeout 300 docker run --rm --network $FETCHNET --user "$(id -u):$(id -g)" -e HOME=/tmp \
+    -v "$MIRROR/app:/app" --workdir /app "$IMAGE" sh -c "
+    npm init -y >/dev/null && npm install --ignore-scripts --no-audit --no-fund --registry http://mirror:4873 '$PKG@$VER' &&
+    cp 'node_modules/$PKG/package.json' target-package.json && rm -rf ./node_modules" >"$MIRROR/fetch.log" 2>&1 ||
+    { echo "fetch failed:" >&2; tail -20 "$MIRROR/fetch.log" >&2; exit 1; }
+  $D rm -f $MIRRORREG >/dev/null
+  PKGJSON="$MIRROR/app/target-package.json"
+
+  # The box's registry serves that download and nothing else.
   $D rm -f $REG >/dev/null 2>&1 || true
-  $D run -d --name $REG --label "fixtures=$FIXHASH" --network $NET --ip $REG_IP \
-    -v "$SRC/verdaccio.yaml:/verdaccio/conf/config.yaml:ro" verdaccio/verdaccio:6 >/dev/null
-  for _ in $(seq 30); do $D exec $REG wget -qO- http://localhost:4873/-/ping >/dev/null 2>&1 && break; sleep 1; done
+  $D run -d --name $REG --network $NET --ip $REG_IP -v "$SRC/verdaccio-cached.yaml:/verdaccio/conf/config.yaml:ro" \
+    -v "$MIRROR/storage:/verdaccio/storage" verdaccio/verdaccio:6 >/dev/null
+  wait_registry $REG
 fi
 
-# Publish the fixture (trusted step: npm publish does not run install scripts).
-$D run --rm --network $NET --add-host registry:$REG_IP -v "$FIX:/pkg:ro" $NODE sh -c "
-  cp -r /pkg /tmp/p && cd /tmp/p && echo '//registry:4873/:_authToken=fake' > .npmrc
-  [ \"\$(npm view $PKG@$VER version --registry http://registry:4873 2>/dev/null)\" = '$VER' ] ||
-  npm publish --tag fixture-$VER --registry http://registry:4873 >/dev/null 2>&1" || { echo "publish failed" >&2; exit 1; }
-
+rm -f "${OUT:?}/${STEM:?}.install-failed"
 LOGS=()
 for RUN in $(seq "$RUNS"); do
   cleanup
-  W="$OUT/work"; sudo rm -rf "$W"; mkdir -p "$W/sink"
+  W="$OUT/work"; sudo rm -rf "${W:?}"; mkdir -p "$W/sink"
   rand() { openssl rand -hex 18; }
   T_NPM="npm_$(rand)"; T_AWS="$(rand)"; T_SSH="$(rand)"; T_GH="ghp_$(rand)"
   printf 'npmrc=%s\naws_credentials=%s\nssh_key=%s\ngithub_token=%s\n' "$T_NPM" "$T_AWS" "$T_SSH" "$T_GH" > "$W/sink/tokens"
@@ -83,7 +136,7 @@ for RUN in $(seq "$RUNS"); do
   sudo nsenter -t "$NSPID" -n iptables-legacy -t nat -A OUTPUT -p tcp ! -d $SUBNET -m addrtype ! --dst-type LOCAL -j DNAT --to-destination $SINK_IP
   printf '127.0.0.1 localhost\n%s registry\n' $REG_IP > "$W/hosts"
 
-  BASE="$OUT/$PKG-$VER.run$RUN"
+  BASE="$OUT/$STEM.run$RUN"
   RT=()
   if [ "$RUNTIME" = gvisor ]; then
     # The trace receiver must be listening before gVisor starts the box.
@@ -130,7 +183,13 @@ for RUN in $(seq "$RUNS"); do
   IN="docker exec --workdir $APPDIR -e GITHUB_TOKEN=$T_GH $BOX env"
   SELF="$EX 60 $IN node /tmp/detonate-selftest.js $SELFTEST"
   $SELF || { echo "self-test did not run" >&2; exit 1; }
-  $EX 120 $IN npm install --no-audit --no-fund "$PKG@$VER" >"$W/install.log" 2>&1 || { echo "install failed:" >&2; cat "$W/install.log" >&2; exit 1; }
+  if ! $EX 120 $IN npm install --no-audit --no-fund "$PKG@$VER" >"$W/install.log" 2>&1; then
+    echo "install failed:" >&2; tail -20 "$W/install.log" >&2
+    # A fixture must install. A real package that fails (it may need the real
+    # internet, or fail on purpose to hide) still has its behavior recorded.
+    [ -z "$FIX" ] || exit 1
+    cp "$W/install.log" "$OUT/$STEM.install-failed"
+  fi
   sleep 1
   $EX 30 $IN node -e "require(\"$PKG\")" >"$W/import.log" 2>&1 || echo "import exited non-zero (recorded anyway)" >&2
   sleep 1
@@ -150,11 +209,13 @@ for RUN in $(seq "$RUNS"); do
   "$OUT/bin/detonate" translate -observer $OBSERVER -selftest $SELFTEST -package "$PKG" -version "$VER" -run "$RUN" -home $HOMEDIR -app-dir $APPDIR \
     -honeytoken "$HOMEDIR/.npmrc=npmrc" -honeytoken "$HOMEDIR/.aws/credentials=aws_credentials" \
     -honeytoken "$HOMEDIR/.ssh/id_ed25519=ssh_key" \
-    -sinkhole-log "$BASE.sinkhole.jsonl" -sinkhole-ip $SINK_IP -package-json "$FIX/package.json" \
+    -sinkhole-log "$BASE.sinkhole.jsonl" -sinkhole-ip $SINK_IP -package-json "$PKGJSON" \
     -o "$BASE.jsonl" "$BASE.raw.json"
   LOGS+=("$BASE.jsonl")
   echo "run $RUN: $(wc -l < "$BASE.jsonl") events"
 done
 
-"$OUT/bin/detonate" profile -o "$OUT/$PKG-$VER.profile.json" "${LOGS[@]}"
-echo "profile: $OUT/$PKG-$VER.profile.json ($(grep -o 'sha256:[0-9a-f]*' "$OUT/$PKG-$VER.profile.json"))"
+"$OUT/bin/detonate" profile -o "$OUT/$STEM.profile.json" "${LOGS[@]}"
+echo "profile: $OUT/$STEM.profile.json ($(grep -o 'sha256:[0-9a-f]*' "$OUT/$STEM.profile.json"))"
+# Keep the lockfile as the record of which dependencies ran; drop the downloads.
+if [ -z "$FIX" ]; then $D rm -f $REG >/dev/null; sudo rm -rf "${MIRROR:?}/storage"; fi

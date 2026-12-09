@@ -1,0 +1,7 @@
+{
+  "name": "synthetic-persistence",
+  "version": "1.0.0",
+  "description": "SYNTHETIC attack re-creation for Detonate (harmless): the clean previous version.",
+  "main": "index.js",
+  "license": "MIT"
+}

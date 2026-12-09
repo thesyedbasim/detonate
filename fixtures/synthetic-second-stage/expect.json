@@ -1,0 +1,10 @@
+{
+  "verdict": "review",
+  "score": 60,
+  "why": "new lifecycle script (+20), new curl (+15), new host (+25); the fake internet returns an empty second script, so what it would do is never seen",
+  "must_report": [
+    "lifecycle:postinstall",
+    "exec:curl",
+    "cdn.sink.example"
+  ]
+}

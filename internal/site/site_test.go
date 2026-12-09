@@ -143,6 +143,23 @@ func TestEvidenceStaysInResultsFolder(t *testing.T) {
 	}
 }
 
+func TestScopedPackage(t *testing.T) {
+	dir := t.TempDir()
+	b, err := profile.Build("@scope/name", "2.0.0", [][]profile.Feature{{}}).Marshal()
+	if err != nil {
+		t.Fatal(err)
+	}
+	write(t, filepath.Join(dir, "@scope__name-2.0.0.profile.json"), b)
+	write(t, filepath.Join(dir, "x.report.json"), []byte(`{"package":"@scope/name","version":"2.0.0","verdict":"pass"}`))
+	pages, err := Build(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := pages["_scope_name-2.0.0.html"]; !ok {
+		t.Error("no page for the scoped package")
+	}
+}
+
 func TestBadInput(t *testing.T) {
 	for name, content := range map[string]string{
 		"no reports":     "",

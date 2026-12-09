@@ -1,0 +1,13 @@
+# What the box sees for a real package: only what the mirror step downloaded.
+# No uplinks, and nobody can publish (no users can be registered), so code in
+# the box cannot change what is served.
+storage: /verdaccio/storage
+auth:
+  htpasswd:
+    file: /verdaccio/storage/htpasswd
+    max_users: -1
+packages:
+  '**':
+    access: $all
+    publish: $authenticated
+log: { type: stdout, format: pretty, level: warn }

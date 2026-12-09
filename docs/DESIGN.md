@@ -286,6 +286,11 @@ Code: `sandbox/` (observer, runner, registry config), `internal/observe` (transl
 - **Network:** an idle container owns the namespace with the default route and DNAT rule; gVisor copies them (`--reproduce-nat`). The network is still `--internal`.
 - **Cost:** a second setup path, a hand-maintained decoder tied to gVisor's proto field numbers, and no `open` or `openat2` tracing beyond `openat`.
 
+### M6 notes (step 1, 2026-12-09)
+- **Two stages:** download with scripts off into a per-version Verdaccio store, then install offline from that store alone. The store is deleted afterwards; the lockfile stays.
+- **Failed installs are evidence, not errors:** a package could exit non-zero after doing something, so the behavior is kept and the row says `install_failed`.
+- **Harmless real packages run in the local VM** (owner approved 2026-12-09); known malware still never does.
+
 ## 13. Interview cheat sheet
 
 - **Why differential?** Each package is its own baseline, so legitimately scary install behavior does not trigger alerts.

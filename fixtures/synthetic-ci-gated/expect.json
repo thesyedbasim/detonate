@@ -1,0 +1,6 @@
+{
+  "verdict": "pass",
+  "score": 0,
+  "known_miss": true,
+  "why": "KNOWN MISS: the sandbox does not set CI, so the payload never runs"
+}

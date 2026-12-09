@@ -182,10 +182,7 @@ func load(dir, path string, logs *logCache) (release, error) {
 
 // loadProfile finds <package>-<version>.profile.json, the sandbox's naming.
 func loadProfile(dir, pkg, ver string) (profile.Profile, error) {
-	name := pkg + "-" + ver + ".profile.json"
-	if filepath.Base(name) != name {
-		return profile.Profile{}, fmt.Errorf("unsupported package or version name %q %q", pkg, ver)
-	}
+	name := profile.FileStem(pkg, ver) + ".profile.json"
 	return profile.Load(filepath.Join(dir, name))
 }
 

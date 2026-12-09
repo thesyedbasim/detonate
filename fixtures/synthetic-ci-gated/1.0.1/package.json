@@ -1,0 +1,7 @@
+{
+  "name": "synthetic-ci-gated",
+  "version": "1.0.1",
+  "description": "SYNTHETIC attack re-creation for Detonate (harmless): steals a token only when it looks like it is running in CI.",
+  "main": "index.js",
+  "license": "MIT"
+}

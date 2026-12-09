@@ -1,0 +1,16 @@
+# Download-only step for real packages: fetches from npm and keeps what it
+# served. Only the fetch container (npm --ignore-scripts) talks to it.
+storage: /verdaccio/storage
+auth:
+  htpasswd:
+    file: /verdaccio/storage/htpasswd
+    max_users: -1
+uplinks:
+  npmjs:
+    url: https://registry.npmjs.org/
+packages:
+  '**':
+    access: $all
+    publish: $authenticated
+    proxy: npmjs
+log: { type: stdout, format: pretty, level: warn }
